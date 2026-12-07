@@ -1,0 +1,235 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  /* Eye-Care Palette: Warm Paper (Light) & Soft Midnight Slate (Dark) */
+  --bg-page: light-dark(#f8f7f3, #12161f);
+  --bg-surface: light-dark(#ffffff, #191f2c);
+  --bg-surface-alt: light-dark(#f2f0ea, #202736);
+  --bg-code: light-dark(#1b2230, #0e121a);
+
+  --border-subtle: light-dark(#e6e3da, #2a3345);
+  --border-strong: light-dark(#d1cdc0, #3a465e);
+
+  --text-primary: light-dark(#1f2937, #e6eaf2);
+  --text-secondary: light-dark(#4b5563, #a8b3c7);
+  --text-muted: light-dark(#6b7280, #7e8aa1);
+
+  /* Calm Academic Accents (low glare, high legibility) */
+  --uii-navy: light-dark(#24478f, #3b66bf);
+  --uii-navy-bright: light-dark(#24478f, #7ea8fa);
+  --uii-gold: light-dark(#d99b16, #e5b33d);
+  --uii-gold-soft: light-dark(#fbf4e0, rgba(229, 179, 61, 0.12));
+  --uii-gold-text: light-dark(#8a6108, #f2cb6b);
+
+  --success-bg: light-dark(#eef8f2, rgba(34, 197, 94, 0.11));
+  --success-border: light-dark(#b7e4c7, rgba(34, 197, 94, 0.32));
+  --success-text: light-dark(#1b6b43, #6ee7b7);
+
+  --danger-bg: light-dark(#fdf1f1, rgba(239, 68, 68, 0.11));
+  --danger-border: light-dark(#f3c0c0, rgba(239, 68, 68, 0.32));
+  --danger-text: light-dark(#9f2a2a, #fca5a5);
+
+  --info-bg: light-dark(#eff4fc, rgba(96, 165, 250, 0.11));
+  --info-border: light-dark(#c7d9f7, rgba(96, 165, 250, 0.3));
+  --info-text: light-dark(#1e468c, #93c5fd);
+
+  --scrollbar-thumb: light-dark(#c7c2b4, #3a455c);
+  --scrollbar-track: light-dark(#f0eee7, #151a24);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+code,
+pre,
+.font-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Custom scrollbars following Modern Web Guidance */
+.scroller,
+.table-wrapper {
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-width: thin;
+}
+
+@supports not (scrollbar-color: auto) {
+  .scroller,
+  .table-wrapper {
+    scrollbar-width: auto;
+  }
+  .scroller::-webkit-scrollbar,
+  .table-wrapper::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .scroller::-webkit-scrollbar-thumb,
+  .table-wrapper::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 999px;
+  }
+  .scroller::-webkit-scrollbar-track,
+  .table-wrapper::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+}
+
+/* Responsive accessible data tables with soft eye-care headers */
+.table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: min(420px, 65vh);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.85rem;
+  background: var(--bg-surface);
+}
+
+.table-wrapper:focus-visible {
+  outline: 2px solid var(--uii-navy-bright);
+  outline-offset: 2px;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.875rem;
+}
+
+.data-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+}
+
+.data-table thead th {
+  background: var(--bg-surface-alt);
+  color: var(--text-primary);
+  font-weight: 700;
+  text-align: left;
+  padding: 0.65rem 0.9rem;
+  white-space: nowrap;
+  border-bottom: 1.5px solid var(--border-strong);
+}
+
+.data-table tbody td,
+.data-table tbody th {
+  padding: 0.6rem 0.9rem;
+  border-bottom: 1px solid var(--border-subtle);
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+
+.data-table tbody tr:last-child td,
+.data-table tbody tr:last-child th {
+  border-bottom: none;
+}
+
+.data-table tbody tr:hover td,
+.data-table tbody tr:hover th {
+  background: color-mix(in srgb, var(--bg-surface-alt) 60%, transparent);
+}
+
+.null-pill {
+  display: inline-block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  font-style: italic;
+  padding: 0.1rem 0.45rem;
+  border-radius: 0.35rem;
+  background: var(--uii-gold-soft);
+  color: var(--uii-gold-text);
+  border: 1px solid color-mix(in srgb, var(--uii-gold) 35%, transparent);
+}
+
+.card-surface {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.1rem;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+}
+
+.card-surface-alt {
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.9rem;
+}
+
+.btn-primary {
+  background: var(--uii-navy);
+  color: #ffffff;
+  font-weight: 600;
+  border: 1px solid transparent;
+  transition: transform 0.12s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+  cursor: pointer;
+}
+
+.btn-primary:hover {
+  opacity: 0.93;
+  box-shadow: 0 4px 12px rgba(36, 71, 143, 0.18);
+}
+
+.btn-primary:active {
+  transform: translateY(1px);
+}
+
+.btn-gold {
+  background: var(--uii-navy);
+  color: #ffffff;
+  font-weight: 600;
+  border: 1px solid transparent;
+  transition: transform 0.12s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+  cursor: pointer;
+}
+
+.btn-gold:hover {
+  opacity: 0.92;
+  box-shadow: 0 4px 12px rgba(36, 71, 143, 0.18);
+}
+
+.btn-gold:active {
+  transform: translateY(1px);
+}
+
+.btn-outline {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  font-weight: 500;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+  cursor: pointer;
+}
+
+.btn-outline:hover {
+  background: var(--bg-surface-alt);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--uii-navy-bright);
+  outline-offset: 2px;
+}
