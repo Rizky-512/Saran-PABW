@@ -1,16 +1,15 @@
-# PABW DB Mastery — Kursus Interaktif Database (CPMK 3)
+# PABW Notes — Belajar Database (CPMK 3) & PHP Modern (CPMK 4)
 
-Aplikasi web pembelajaran interaktif berbasis **KISS (Keep It Simple & Stupid)** untuk belajar database dari nol hingga siap **Ujian CPMK 3** (PABW · SIF302): **ERD (Crow's Foot Notation), Dependensi Fungsional, Normalisasi (1NF–3NF/BCNF), Skema Relasional, SQL DDL, dan SQL Query Dua Arah**.
+Aplikasi web interaktif untuk belajar materi **Pengembangan Aplikasi Berbasis Web (PABW / SIF302)** dari nol dengan pendekatan **KISS (Keep It Simple & Stupid)**:
+
+- **CPMK 3 — Database (P19–P21):** Dasar Database & ERD Crow’s Foot, Dependensi Fungsional & Normalisasi 1NF–3NF/BCNF, 7 Aturan Pemetaan & SQL DDL, serta SQL Query dua arah (berjalan 100% lokal di browser dengan `sql.js` WebAssembly).
+- **CPMK 4 — PHP Modern & Keamanan Web (P23–P24, cicilan awal):** Cara kerja PHP sisi server, sintaks & fitur PHP 8 (`strict_types`, `match`, named arguments), superglobal & `.env`, Form (`GET`/`POST`), validasi `filter_var()` & anti-XSS `htmlspecialchars()`, Session/Cookie, `password_hash()`/`password_verify()`, OWASP Top 10:2025, Token CSRF, serta SQL Injection vs PDO Prepared Statement (berjalan 100% di browser tanpa XAMPP/backend).
 
 ## Fitur Utama
-
-- **Belajar dari 0 (12 Bab · 3 Tahap)**:
-  1. **Pahami (KISS Card-by-Card)**: Mulai dari analogi sehari-hari, aturan 1 kalimat, contoh mini, referensi internet (Lucidchart, GeeksforGeeks, W3Schools, SQLBolt), dan cek kilat.
-  2. **Praktek Terbimbing**: Live SQL Query coding, SQL DDL `CREATE TABLE` dengan *automated constraint tests*, Crow’s Foot ERD Builder, dan Normalization Decomposer dengan petunjuk bertahap.
-  3. **Ujian Bab**: 2 soal analisis + 1 tugas coding/desain otomatis tanpa petunjuk.
-- **4 Lab Eksperimen Bebas**: Simulator Crow’s Foot ↔ Tabel, Penguji Dependensi (`A → B`) dengan deteksi *counter-example*, Pipeline Eksekusi SQL 6 tahap, dan Live SQL Sandbox (`sql.js` WebAssembly) dengan 5 database (`HR`, `AutoRent`, `Sistem Akademik`, `PustakaUII`, `Klinik`).
-- **Tryout CPMK 3 (25 Soal)** & **Ringkasan Kilat H-1**.
-- **Desain Ramah Mata**: *Warm Paper* (terang) & *Soft Slate* (gelap).
+- **3 Tahap Per Bab:** `1. Pahami` (kartu ringkas dari nol + referensi web) → `2. Praktek Terbimbing` (editor kode/desain/audit dengan petunjuk bertahap) → `3. Ujian Bab` (otomatis tanpa petunjuk).
+- **Lab Praktik Bebas:** 4 Lab Database (Crow’s Foot, Normalisasi, Pipeline SQL, SQL Sandbox 5 dataset) + 2 Lab PHP & Keamanan (Server PHP 8 & Anti-XSS, serta perbandingan SQLi vs PDO, bcrypt salt, dan simulasi CSRF).
+- **Tryout & Catatan Ringkas H-1:** 25 soal CPMK 3 + 20 soal CPMK 4, lengkap dengan halaman ringkasan H-1.
+- **100% Client-Side & Portable:** Progres belajar tersimpan di `localStorage` masing-masing browser/perangkat.
 
 ## Menjalankan Secara Lokal
 
@@ -19,8 +18,8 @@ npm install
 npm run dev
 ```
 
-## Deploy di Vercel
+Lalu buka `http://localhost:5173` di browser.
 
-1. Buka [vercel.com/new](https://vercel.com/new) dan import repository `Rizky-512/Saran-PABW`.
-2. Framework Preset akan otomatis terdeteksi sebagai **Vite** (`Build Command: npm run build`, `Output Directory: dist`).
-3. Klik **Deploy** — aplikasi langsung online tanpa perlu konfigurasi database eksternal (SQL berjalan 100% di browser via `sql.js` WebAssembly).
+## Deploy ke Vercel
+
+Repositori ini sudah dilengkapi `vercel.json` dan siap di-deploy langsung di [Vercel](https://vercel.com) (Build Command: `npm run build`, Output Directory: `dist`).

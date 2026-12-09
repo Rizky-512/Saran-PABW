@@ -1,50 +1,44 @@
-import {
-  Award,
-  BookMarked,
-  BookOpen,
-  Database,
-  FlaskConical,
-  LayoutDashboard,
-  Moon,
-  Sun,
-} from 'lucide-react';
+import { Moon, Sun } from 'lucide-react';
 
 const NAV_ITEMS = [
-  { id: 'dashboard', label: 'Beranda', icon: LayoutDashboard },
-  { id: 'course', label: 'Belajar dari 0', icon: BookOpen },
-  { id: 'labs', label: 'Lab Bebas', icon: FlaskConical },
-  { id: 'exam', label: 'Tryout CPMK 3', icon: Award },
-  { id: 'cheatsheet', label: 'Ringkasan H-1', icon: BookMarked },
+  { id: 'dashboard', label: 'Beranda' },
+  { id: 'course', label: 'Materi' },
+  { id: 'labs', label: 'Lab' },
+  { id: 'exam', label: 'Tryout' },
+  { id: 'cheatsheet', label: 'Ringkasan' },
 ];
 
-export function Navbar({ activeView, onNavigate, overallPct, theme, onToggleTheme }) {
+export function Navbar({
+  activeView,
+  onNavigate,
+  activeTrack,
+  onSelectTrack,
+  theme,
+  onToggleTheme,
+}) {
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/92 backdrop-blur-md">
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-        {/* Brand */}
+    <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-page)]/95 backdrop-blur-sm">
+      <div className="max-w-[1140px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+        {/* Typographic Masthead (no boxed icon badge) */}
         <button
           type="button"
           onClick={() => onNavigate('dashboard')}
-          className="flex items-center gap-2.5 text-left bg-transparent border-0 text-[var(--text-primary)] cursor-pointer p-0 shrink-0"
+          className="flex items-baseline gap-2 text-left bg-transparent border-0 text-[var(--text-primary)] cursor-pointer p-0 shrink-0"
         >
-          <div className="w-8 h-8 rounded-xl bg-[var(--uii-navy)] text-white flex items-center justify-center">
-            <Database className="w-4 h-4" />
-          </div>
-          <div className="leading-tight">
-            <div className="text-sm font-bold tracking-tight">PABW DB Mastery</div>
-            <div className="text-[11px] text-[var(--text-muted)] hidden sm:block">
-              Belajar Database dari 0 · CPMK 3
-            </div>
-          </div>
+          <span className="font-serif-editorial text-lg font-semibold tracking-tight">
+            PABW Notes
+          </span>
+          <span className="font-mono text-[11px] text-[var(--text-muted)] hidden sm:inline">
+            SIF302
+          </span>
         </button>
 
-        {/* Center Nav */}
+        {/* Underlined Editorial Nav */}
         <nav
-          className="flex items-center gap-1 overflow-x-auto scroller py-1"
+          className="flex items-center gap-4 sm:gap-6 h-full overflow-x-auto scroller"
           aria-label="Navigasi utama"
         >
           {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
             const active = activeView === item.id;
             return (
               <button
@@ -52,41 +46,61 @@ export function Navbar({ activeView, onNavigate, overallPct, theme, onToggleThem
                 type="button"
                 onClick={() => onNavigate(item.id)}
                 aria-current={active ? 'page' : undefined}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-[13px] font-medium whitespace-nowrap cursor-pointer border-0 transition ${
+                className={`relative h-full inline-flex items-center px-0.5 text-[13px] whitespace-nowrap cursor-pointer bg-transparent border-0 transition ${
                   active
-                    ? 'bg-[var(--info-bg)] text-[var(--uii-navy-bright)] font-semibold'
-                    : 'bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-surface-alt)] hover:text-[var(--text-primary)]'
+                    ? 'text-[var(--text-primary)] font-semibold'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] font-normal'
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0" />
                 <span>{item.label}</span>
+                {active && (
+                  <span
+                    className="absolute inset-x-0 bottom-0 h-[2px] bg-[var(--uii-navy)]"
+                    aria-hidden="true"
+                  />
+                )}
               </button>
             );
           })}
         </nav>
 
-        {/* Right: Quiet Progress + Eye-care Theme Toggle */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        {/* Right: Track Switcher (CPMK 3 | CPMK 4) + Quiet Theme Toggle */}
+        <div className="flex items-center gap-2 shrink-0">
           <div
-            className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--bg-surface-alt)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)]"
-            title="Progres keseluruhan belajar"
+            className="inline-flex items-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] p-0.5 text-[11px] font-mono"
+            role="group"
+            aria-label="Pilih sesi CPMK"
           >
-            <span className="font-mono font-bold text-[var(--uii-navy-bright)]">{overallPct}%</span>
-            <span>selesai</span>
+            {[
+              { id: 'cpmk3', label: 'CPMK 3' },
+              { id: 'cpmk4', label: 'CPMK 4' },
+            ].map((t) => {
+              const selected = activeTrack === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => onSelectTrack(t.id)}
+                  className={`px-2 py-1 rounded-[4px] border-0 cursor-pointer transition font-mono ${
+                    selected
+                      ? 'bg-[var(--uii-navy)] text-white font-semibold'
+                      : 'bg-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              );
+            })}
           </div>
 
           <button
             type="button"
             onClick={onToggleTheme}
-            className="w-9 h-9 rounded-xl bg-[var(--bg-surface-alt)] hover:bg-[var(--border-subtle)] text-[var(--text-primary)] border border-[var(--border-subtle)] flex items-center justify-center cursor-pointer transition"
-            aria-label={theme === 'dark' ? 'Beralih ke mode kertas hangat (terang)' : 'Beralih ke mode gelap lembut'}
-            title={theme === 'dark' ? 'Mode Kertas Hangat (Terang)' : 'Mode Gelap Lembut'}
+            className="w-8 h-8 rounded-md bg-transparent hover:bg-[var(--bg-surface-alt)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent hover:border-[var(--border-subtle)] flex items-center justify-center cursor-pointer transition"
+            aria-label={theme === 'dark' ? 'Beralih ke mode terang' : 'Beralih ke mode gelap'}
+            title={theme === 'dark' ? 'Mode Terang' : 'Mode Gelap'}
           >
-            {theme === 'dark' ? (
-              <Sun className="w-4 h-4 text-amber-300" />
-            ) : (
-              <Moon className="w-4 h-4 text-[var(--text-secondary)]" />
-            )}
+            {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
         </div>
       </div>

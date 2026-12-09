@@ -11,10 +11,11 @@ import {
 } from 'lucide-react';
 import { DATASETS } from '../../db/datasets';
 import { compareResults, runDdlTestSuite, runQuery } from '../../db/sqlEngine';
+import { gradePhpCode } from '../../engine/phpEvaluator';
 import { CROWS_FOOT_ENDS } from '../../data/erdCases';
 import { CrowsFootMiniGlyph, CrowsFootSvg, DataTable, SqlCodeBlock } from './VisualBlocks';
 
-function ProgressiveHints({ hints = [], solutionSql, explanation, examMode }) {
+function ProgressiveHints({ hints = [], solutionSql, solutionTitle = 'Kunci Jawaban Referensi', explanation, examMode }) {
   const [hintLevel, setHintLevel] = useState(0);
   const [showSolution, setShowSolution] = useState(false);
 
@@ -27,9 +28,9 @@ function ProgressiveHints({ hints = [], solutionSql, explanation, examMode }) {
           <button
             type="button"
             onClick={() => setHintLevel((n) => n + 1)}
-            className="btn-outline px-3 py-1.5 rounded-lg text-xs inline-flex items-center gap-1.5"
+            className="btn-outline px-3 py-1.5 text-xs inline-flex items-center gap-1.5"
           >
-            <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
+            <Lightbulb className="w-3.5 h-3.5 text-[var(--uii-gold)]" />
             Buka Petunjuk {hintLevel + 1}/{hints.length}
           </button>
         )}
@@ -37,7 +38,7 @@ function ProgressiveHints({ hints = [], solutionSql, explanation, examMode }) {
           <button
             type="button"
             onClick={() => setShowSolution((s) => !s)}
-            className="btn-outline px-3 py-1.5 rounded-lg text-xs"
+            className="btn-outline px-3 py-1.5 text-xs"
           >
             {showSolution ? 'Sembunyikan Kunci' : 'Lihat Kunci Referensi'}
           </button>
@@ -49,7 +50,7 @@ function ProgressiveHints({ hints = [], solutionSql, explanation, examMode }) {
           {hints.slice(0, hintLevel).map((h, i) => (
             <div
               key={i}
-              className="p-3 rounded-xl bg-[var(--uii-gold-soft)] border border-[var(--uii-gold)]/50 text-xs leading-relaxed"
+              className="p-3 rounded-md bg-[var(--uii-gold-soft)] border-l-2 border-l-[var(--uii-gold)] text-xs leading-relaxed"
             >
               <strong>Petunjuk #{i + 1}:</strong> {h}
             </div>
@@ -59,10 +60,10 @@ function ProgressiveHints({ hints = [], solutionSql, explanation, examMode }) {
 
       {showSolution && (
         <div className="space-y-2">
-          {solutionSql && <SqlCodeBlock title="Kunci Jawaban Referensi" code={solutionSql} />}
+          {solutionSql && <SqlCodeBlock title={solutionTitle} code={solutionSql} />}
           {explanation && (
-            <div className="p-3 rounded-xl bg-[var(--info-bg)] border border-[var(--info-border)] text-xs leading-relaxed">
-              <strong>Pembahasan Kunci:</strong> {explanation}
+            <div className="p-3 rounded-md bg-[var(--info-bg)] border-l-2 border-l-[var(--uii-navy)] text-xs leading-relaxed">
+              <strong>Pembahasan:</strong> {explanation}
             </div>
           )}
         </div>
@@ -773,6 +774,274 @@ function NormDecomposeTask({ task, examMode, onPass }) {
 }
 
 // =========================================================================
+// 5. LIVE PHP 8 CODING & AUTO-GRADER WIDGET (CPMK 4)
+// =========================================================================
+function PhpCodeTask({ task, examMode, onPass }) {
+  const [code, setCode] = useState(task.starterCode || '');
+  const [report, setReport] = useState(null);
+
+  useEffect(() => {
+    setCode(task.starterCode || '');
+    setReport(null);
+  }, [task]);
+
+  const handleRun = () => {
+    const res = gradePhpCode(code, task);
+    setReport(res);
+    if (res.passed) onPass?.();
+  };
+
+  return (
+    <div className="space-y-3.5">
+      <p className="text-sm m-0 leading-relaxed">{task.prompt}</p>
+
+      <div className="space-y-2">
+        <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+          <span>Editor PHP 8 (Ctrl + Enter untuk menjalankan)</span>
+          <button
+            type="button"
+            onClick={() => setCode(task.starterCode || '')}
+            className="inline-flex items-center gap-1 hover:underline bg-transparent border-0 text-[var(--text-muted)] cursor-pointer"
+          >
+            <RotateCcw className="w-3 h-3" /> Reset
+          </button>
+        </div>
+        <textarea
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          onKeyDown={(e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+              e.preventDefault();
+              handleRun();
+            }
+          }}
+          rows={8}
+          spellCheck={false}
+          aria-label="Editor kode PHP"
+          className="w-full p-3.5 rounded-md font-mono text-xs sm:text-sm bg-[var(--bg-code)] text-slate-100 border border-[var(--border-strong)] resize-y leading-relaxed"
+        />
+        <button
+          type="button"
+          onClick={handleRun}
+          className="btn-primary px-4 py-2 text-xs inline-flex items-center gap-1.5"
+        >
+          <Play className="w-3.5 h-3.5" />
+          {examMode ? 'Jalankan & Nilai Jawaban' : 'Jalankan & Uji Kasus'}
+        </button>
+      </div>
+
+      <ProgressiveHints
+        hints={task.hints}
+        solutionSql={task.solutionCode}
+        solutionTitle="Kunci Referensi PHP"
+        examMode={examMode}
+      />
+
+      {report && (
+        <div className="space-y-2.5">
+          <div
+            className={`p-3 rounded-md border text-xs font-semibold flex items-center gap-2 ${
+              report.passed
+                ? 'bg-[var(--success-bg)] border-[var(--success-border)] text-[var(--success-text)]'
+                : 'bg-[var(--danger-bg)] border-[var(--danger-border)] text-[var(--danger-text)]'
+            }`}
+          >
+            {report.passed ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            ) : (
+              <XCircle className="w-4 h-4 shrink-0" />
+            )}
+            <span>
+              {report.passed
+                ? 'Semua pengujian lulus.'
+                : 'Masih ada pengujian yang gagal — cek detail di bawah:'}
+            </span>
+          </div>
+
+          <div className="space-y-1.5">
+            {report.results.map((r, idx) => (
+              <div
+                key={idx}
+                className={`p-2.5 rounded-md border text-xs flex items-start gap-2 ${
+                  r.passed
+                    ? 'bg-[var(--success-bg)]/60 border-[var(--success-border)]'
+                    : 'bg-[var(--danger-bg)]/70 border-[var(--danger-border)]'
+                }`}
+              >
+                {r.passed ? (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                ) : (
+                  <XCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                )}
+                <div>
+                  <div className="font-semibold">{r.label}</div>
+                  <div className="text-[11px] text-[var(--text-secondary)] font-mono mt-0.5">
+                    {r.detail}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// =========================================================================
+// 6. INTERACTIVE SECURITY CODE AUDIT & PATCH WIDGET (CPMK 4)
+// =========================================================================
+function SecurityAuditTask({ task, examMode, onPass }) {
+  const [selectedLines, setSelectedLines] = useState([]);
+  const [pickedFix, setPickedFix] = useState(null);
+  const [verdict, setVerdict] = useState(null);
+
+  useEffect(() => {
+    setSelectedLines([]);
+    setPickedFix(null);
+    setVerdict(null);
+  }, [task]);
+
+  const toggleLine = (lineNum) => {
+    setSelectedLines((prev) =>
+      prev.includes(lineNum) ? prev.filter((n) => n !== lineNum) : [...prev, lineNum].sort((a, b) => a - b)
+    );
+  };
+
+  const handleVerify = () => {
+    const expected = [...(task.vulnerableLines || [])].sort((a, b) => a - b);
+    const linesOk =
+      selectedLines.length === expected.length &&
+      selectedLines.every((val, i) => val === expected[i]);
+    const fixOk = pickedFix === task.correctFixIndex;
+    const passed = linesOk && fixOk;
+    setVerdict({ passed, linesOk, fixOk, expected });
+    if (passed) onPass?.();
+  };
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm m-0 leading-relaxed">{task.prompt}</p>
+
+      {/* Clickable line-by-line code inspector */}
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+          <span className="font-semibold">
+            1. Klik baris kode yang bermasalah ({task.vulnerableLines.length} baris):
+          </span>
+          <span className="font-mono text-[11px] text-[var(--text-muted)]">
+            Dipilih: {selectedLines.length > 0 ? `Baris ${selectedLines.join(', ')}` : 'belum ada'}
+          </span>
+        </div>
+        <div className="rounded-md overflow-hidden border border-[var(--border-strong)] bg-[var(--bg-code)] font-mono text-xs">
+          {task.codeLines.map((lineText, idx) => {
+            const lineNum = idx + 1;
+            const active = selectedLines.includes(lineNum);
+            return (
+              <button
+                key={lineNum}
+                type="button"
+                onClick={() => toggleLine(lineNum)}
+                className={`w-full text-left px-3 py-1.5 flex items-start gap-3 border-0 border-b border-slate-800/70 last:border-b-0 cursor-pointer transition font-mono text-xs ${
+                  active
+                    ? 'bg-rose-900/55 text-rose-100'
+                    : 'bg-transparent text-slate-200 hover:bg-slate-800/60'
+                }`}
+              >
+                <span className="w-5 text-right text-slate-500 select-none shrink-0">
+                  {lineNum}
+                </span>
+                <span className="whitespace-pre-wrap break-all">{lineText}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Step 2: Pick secure patch */}
+      <div className="space-y-2">
+        <div className="text-xs font-semibold text-[var(--text-secondary)]">
+          2. {task.fixQuestion}
+        </div>
+        <div className="space-y-1.5">
+          {task.fixOptions.map((opt, idx) => {
+            const active = pickedFix === idx;
+            return (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => setPickedFix(idx)}
+                className={`w-full text-left p-3 rounded-md border text-xs sm:text-sm cursor-pointer transition leading-relaxed ${
+                  active
+                    ? 'bg-[var(--uii-navy)] text-white border-[var(--uii-navy)]'
+                    : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                }`}
+              >
+                <span className="font-mono font-semibold mr-2">
+                  {String.fromCharCode(65 + idx)}.
+                </span>
+                {opt}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onClick={handleVerify}
+        className="btn-primary px-4 py-2 text-xs inline-flex items-center gap-1.5"
+      >
+        <ShieldCheck className="w-4 h-4" />
+        Periksa Hasil Audit
+      </button>
+
+      <ProgressiveHints
+        hints={task.hints}
+        explanation={task.explanation}
+        examMode={examMode}
+      />
+
+      {verdict && (
+        <div
+          className={`p-3.5 rounded-md border text-xs space-y-1.5 ${
+            verdict.passed
+              ? 'bg-[var(--success-bg)] border-[var(--success-border)] text-[var(--success-text)]'
+              : 'bg-[var(--danger-bg)] border-[var(--danger-border)] text-[var(--danger-text)]'
+          }`}
+        >
+          <div className="font-semibold flex items-center gap-1.5">
+            {verdict.passed ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            ) : (
+              <XCircle className="w-4 h-4 shrink-0" />
+            )}
+            <span>
+              {verdict.passed
+                ? 'Audit tepat — baris rentan dan perbaikannya cocok.'
+                : 'Belum pas — cek kembali bagian berikut:'}
+            </span>
+          </div>
+          {!verdict.linesOk && (
+            <div className="text-[var(--text-primary)]">
+              • Pilihan baris belum tepat (pilih tepat {verdict.expected.length} baris yang bermasalah).
+            </div>
+          )}
+          {!verdict.fixOk && (
+            <div className="text-[var(--text-primary)]">
+              • Pilihan perbaikan belum tepat.
+            </div>
+          )}
+          {verdict.passed && task.explanation && (
+            <div className="text-[var(--text-primary)] pt-1">{task.explanation}</div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// =========================================================================
 // UNIFIED DISPATCHER
 // =========================================================================
 export function InteractiveTaskWidget({ task, examMode = false, onPass }) {
@@ -788,6 +1057,12 @@ export function InteractiveTaskWidget({ task, examMode = false, onPass }) {
   }
   if (task.type === 'norm_decompose') {
     return <NormDecomposeTask task={task} examMode={examMode} onPass={onPass} />;
+  }
+  if (task.type === 'php_code') {
+    return <PhpCodeTask task={task} examMode={examMode} onPass={onPass} />;
+  }
+  if (task.type === 'security_audit') {
+    return <SecurityAuditTask task={task} examMode={examMode} onPass={onPass} />;
   }
   return null;
 }

@@ -14,8 +14,16 @@ const DEFAULT_PROGRESS = {
     mapping_ddl: { correct: 0, total: 0 },
     sql_predict: { correct: 0, total: 0 },
     sql_write: { correct: 0, total: 0 },
+    php_basics: { correct: 0, total: 0 },
+    php_modern: { correct: 0, total: 0 },
+    php_form_session: { correct: 0, total: 0 },
+    php_security: { correct: 0, total: 0 },
   },
   lastLessonId: 'p19-1',
+  lastLessonByTrack: {
+    cpmk3: 'p19-1',
+    cpmk4: 'p23-1',
+  },
 };
 
 function loadProgress() {
@@ -27,6 +35,10 @@ function loadProgress() {
       ...DEFAULT_PROGRESS,
       ...parsed,
       lessonStages: parsed.lessonStages || {},
+      lastLessonByTrack: {
+        ...DEFAULT_PROGRESS.lastLessonByTrack,
+        ...(parsed.lastLessonByTrack || {}),
+      },
       topicStats: {
         ...DEFAULT_PROGRESS.topicStats,
         ...(parsed.topicStats || {}),
@@ -107,8 +119,14 @@ export function useProgress() {
     });
   }, []);
 
-  const setLastLesson = useCallback((lessonId) => {
-    setProgress((prev) => ({ ...prev, lastLessonId: lessonId }));
+  const setLastLesson = useCallback((lessonId, track) => {
+    setProgress((prev) => ({
+      ...prev,
+      lastLessonId: lessonId,
+      lastLessonByTrack: track
+        ? { ...(prev.lastLessonByTrack || {}), [track]: lessonId }
+        : prev.lastLessonByTrack,
+    }));
   }, []);
 
   const markChallengeComplete = useCallback((challengeId, topicKey) => {
