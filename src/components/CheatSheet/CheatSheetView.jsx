@@ -6,6 +6,7 @@ import { PHP_CHEAT_SHEET_DATA } from '../../data/phpCheatSheet';
 import { FE1_CHEAT_SHEET_DATA } from '../../data/fe1CheatSheet';
 import { FE2_CHEAT_SHEET_DATA } from '../../data/fe2CheatSheet';
 import { CrowsFootMiniGlyph, DataTable } from '../Course/VisualBlocks';
+import { TRACK_VISUALS } from '../Layout/trackTheme';
 
 function KeyDetailList({ rows }) {
   return (
@@ -23,6 +24,8 @@ function KeyDetailList({ rows }) {
 export function CheatSheetView({ activeTrack, onSelectTrack }) {
   const [filter, setFilter] = useState('');
   const track = TRACKS_BY_ID[activeTrack] || TRACK_LIST[0];
+  const trackVis = TRACK_VISUALS[track.id] || TRACK_VISUALS.cpmk3;
+  const TrackIcon = trackVis.icon;
 
   const traps =
     activeTrack === 'cpmk1a'
@@ -36,35 +39,60 @@ export function CheatSheetView({ activeTrack, onSelectTrack }) {
   const filteredTraps = traps.filter((t) => t.toLowerCase().includes(filter.toLowerCase()));
 
   return (
-    <div className="max-w-[960px] mx-auto space-y-8 pb-8">
-      <div className="pb-4 border-b border-[var(--border-subtle)] flex flex-wrap items-baseline justify-between gap-3">
-        <div>
-          <h1 className="font-serif-editorial text-2xl sm:text-[26px] font-semibold m-0">
-            Catatan Ringkas H-1 — {track.shortCode} ({track.name})
-          </h1>
-          <p className="text-xs sm:text-sm text-[var(--text-muted)] m-0 mt-1">
-            Rangkuman padat satu halaman untuk tinjauan cepat sebelum ujian ({track.tabCode}).
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono">
-          {TRACK_LIST.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => {
-                onSelectTrack(t.id);
-                setFilter('');
-              }}
-              className={`px-2.5 py-1 rounded border cursor-pointer ${
-                activeTrack === t.id
-                  ? 'bg-[var(--uii-navy)] text-white border-[var(--uii-navy)]'
-                  : 'btn-outline'
-              }`}
+    <div className="max-w-[960px] mx-auto space-y-7 pb-8">
+      <div className="card-surface overflow-hidden">
+        <div className="h-1.5 w-full" style={{ backgroundColor: trackVis.accent }} />
+        <div className="p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5 min-w-0">
+            <div
+              className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-white shadow-xs"
+              style={{ backgroundColor: trackVis.accent }}
             >
-              {t.shortCode}
-            </button>
-          ))}
+              <TrackIcon className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                Ringkasan Cepat H-1 · {track.tabCode}
+              </div>
+              <h1 className="font-serif-editorial text-xl sm:text-[24px] font-bold m-0 mt-0.5 leading-snug">
+                Catatan Ringkas — {track.shortCode} ({track.name})
+              </h1>
+              <p className="text-xs sm:text-sm text-[var(--text-secondary)] m-0 mt-1">
+                Rangkuman padat satu halaman untuk tinjauan cepat sebelum ujian ({track.tabCode}).
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono">
+            {TRACK_LIST.map((t) => {
+              const tVis = TRACK_VISUALS[t.id] || TRACK_VISUALS.cpmk3;
+              const isActive = activeTrack === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectTrack(t.id);
+                    setFilter('');
+                  }}
+                  className={`px-3 py-1.5 rounded-lg border cursor-pointer font-semibold transition inline-flex items-center gap-1.5 ${
+                    isActive ? 'text-white shadow-xs' : 'btn-outline'
+                  }`}
+                  style={
+                    isActive
+                      ? { backgroundColor: tVis.accent, borderColor: tVis.accent }
+                      : undefined
+                  }
+                >
+                  <span
+                    className="w-2 h-2 rounded-full"
+                    style={{ backgroundColor: isActive ? '#ffffff' : tVis.accent }}
+                  />
+                  {t.shortCode}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 

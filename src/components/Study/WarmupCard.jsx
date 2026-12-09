@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw, Zap } from 'lucide-react';
 
 export function WarmupCard({ questions = [], trackLabel }) {
   const [open, setOpen] = useState(false);
@@ -21,29 +21,36 @@ export function WarmupCard({ questions = [], trackLabel }) {
   };
 
   return (
-    <div className="card-surface p-4 space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="space-y-0.5">
-          <div className="text-xs font-semibold text-[var(--text-primary)]">
-            Pemanasan Active Recall (1 soal cepat sebelum membaca)
-          </div>
-          <div className="text-xs text-[var(--text-muted)]">
-            Memancing ingatan dulu selama 30 detik bikin otak lebih cepat menangkap materi {trackLabel}.
+    <div className="card-surface p-5 space-y-3.5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start gap-2.5">
+          <span className="w-8 h-8 rounded-lg bg-[var(--uii-gold-soft)] text-[var(--uii-gold-text)] flex items-center justify-center shrink-0 mt-0.5">
+            <Zap className="w-4 h-4" />
+          </span>
+          <div className="space-y-0.5">
+            <div className="text-sm font-bold text-[var(--text-primary)]">
+              Pemanasan Kilat ({trackLabel})
+            </div>
+            <div className="text-xs text-[var(--text-muted)]">
+              1 soal active recall 30 detik sebelum masuk materi.
+            </div>
           </div>
         </div>
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="btn-outline px-3 py-1.5 text-xs"
+          className="btn-outline px-3 py-1.5 text-xs shrink-0"
         >
-          {open ? 'Tutup pemanasan' : 'Coba 1 soal cepat'}
+          {open ? 'Tutup' : 'Coba'}
         </button>
       </div>
 
       {open && (
-        <div className="pt-3 border-t border-[var(--border-subtle)] space-y-3">
-          <div className="text-sm font-medium leading-relaxed">{q.question}</div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className="pt-3 border-t border-[var(--border-subtle)] space-y-3 animate-pop-in">
+          <div className="text-xs sm:text-[13.5px] font-semibold leading-relaxed text-[var(--text-primary)]">
+            {q.question}
+          </div>
+          <div className="space-y-1.5">
             {q.options.map((opt, i) => {
               const selected = picked === i;
               const reveal = picked !== null && i === q.correctIndex;
@@ -52,12 +59,12 @@ export function WarmupCard({ questions = [], trackLabel }) {
                   key={i}
                   type="button"
                   onClick={() => setPicked(i)}
-                  className={`text-left p-2.5 rounded-md border text-xs cursor-pointer transition leading-relaxed ${
+                  className={`w-full text-left p-2.5 rounded-lg border text-xs cursor-pointer transition leading-relaxed ${
                     reveal
-                      ? 'bg-[var(--success-bg)] border-[var(--success-border)] text-[var(--success-text)] font-medium'
+                      ? 'bg-[var(--success-bg)] border-[var(--success-border)] text-[var(--success-text)] font-semibold'
                       : selected
                         ? 'bg-[var(--danger-bg)] border-[var(--danger-border)] text-[var(--danger-text)]'
-                        : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                        : 'bg-[var(--bg-surface-alt)]/70 border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
                   }`}
                 >
                   <span className="font-mono font-semibold mr-1.5">
@@ -69,7 +76,7 @@ export function WarmupCard({ questions = [], trackLabel }) {
             })}
           </div>
           {picked !== null && (
-            <div className="flex flex-wrap items-start justify-between gap-3 pt-1 text-xs">
+            <div className="flex flex-wrap items-start justify-between gap-2 pt-1 text-xs animate-pop-in">
               <p className="m-0 text-[var(--text-secondary)] leading-relaxed flex-1">
                 <strong className={isRight ? 'text-emerald-600' : 'text-rose-600'}>
                   {isRight ? 'Benar. ' : 'Belum pas. '}

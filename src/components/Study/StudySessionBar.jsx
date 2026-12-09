@@ -11,9 +11,9 @@ export function EyeBreakNotice({ session }) {
   return (
     <div
       role="status"
-      className="border-b border-[var(--border-subtle)] bg-[var(--success-bg)] px-4 py-2.5 text-xs"
+      className="border-b border-[var(--success-border)] bg-[var(--success-bg)] px-4 py-2.5 text-xs animate-pop-in"
     >
-      <div className="max-w-[1140px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div className="max-w-[1180px] mx-auto flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-[var(--success-text)]">
           <Eye className="w-4 h-4 shrink-0" />
           <span>
@@ -45,19 +45,19 @@ export function EyeBreakNotice({ session }) {
 
 export function StudyRhythmPanel({ session }) {
   return (
-    <section className="card-surface p-4 sm:p-5 space-y-4">
+    <div className="card-surface p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-0.5">
-          <div className="text-xs font-semibold text-[var(--text-primary)]">
-            Ritme Belajar Harian · Target 1 Jam (3 × 18 menit + jeda mata)
+          <div className="text-sm font-bold text-[var(--text-primary)]">
+            Target 1 Jam / Hari (3 × 18 menit + jeda mata)
           </div>
           <div className="text-xs text-[var(--text-muted)]">
-            Dibagi sesi pendek agar fokus tetap terjaga tanpa kelelahan kognitif.
+            Sesi pendek menjaga daya serap tetap tinggi tanpa membuat mata lelah.
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="font-mono text-sm font-semibold px-2.5 py-1 rounded bg-[var(--bg-surface-alt)] border border-[var(--border-subtle)]">
+        <div className="flex items-center gap-1.5">
+          <span className="font-mono text-sm font-bold px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface-alt)] border border-[var(--border-subtle)]">
             {session.phase === 'break' ? 'Jeda ' : ''}
             {fmtClock(session.phaseSecondsLeft)}
           </span>
@@ -72,7 +72,7 @@ export function StudyRhythmPanel({ session }) {
               </>
             ) : (
               <>
-                <Play className="w-3.5 h-3.5" /> Mulai 18 mnt
+                <Play className="w-3.5 h-3.5" /> Mulai
               </>
             )}
           </button>
@@ -80,9 +80,10 @@ export function StudyRhythmPanel({ session }) {
             type="button"
             onClick={session.triggerEyeBreak}
             title="Istirahatkan mata 2 menit (aturan 20-20-20)"
-            className="btn-outline px-2.5 py-1.5 text-xs inline-flex items-center gap-1"
+            aria-label="Istirahatkan mata 2 menit"
+            className="btn-outline w-8 h-8 flex items-center justify-center"
           >
-            <Eye className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Jeda mata</span>
+            <Eye className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"
@@ -96,39 +97,42 @@ export function StudyRhythmPanel({ session }) {
         </div>
       </div>
 
-      {/* Daily progress hairline + quiet 7-day consistency */}
-      <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center pt-1">
-        <div className="sm:col-span-7 space-y-1.5">
+      {/* Daily progress bar + 7-day strip */}
+      <div className="pt-2 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex-1 space-y-1.5">
           <div className="flex items-center justify-between text-xs">
             <span className="text-[var(--text-secondary)]">
-              Hari ini: <strong className="font-mono">{session.todayMinutes} / {session.dailyGoalMinutes} menit</strong>
+              Hari ini:{' '}
+              <strong className="font-mono text-[var(--text-primary)]">
+                {session.todayMinutes} / {session.dailyGoalMinutes} menit
+              </strong>
               {session.sprintsCompletedToday > 0 && (
                 <span className="text-[var(--text-muted)]">
-                  {' '}· {session.sprintsCompletedToday} sprint selesai
+                  {' '}· {session.sprintsCompletedToday} sprint
                 </span>
               )}
             </span>
-            <span className="font-mono text-[11px] text-[var(--text-muted)]">
+            <span className="font-mono text-[11px] font-semibold text-emerald-600">
               {session.dailyPct}%
             </span>
           </div>
-          <div className="h-[3px] bg-[var(--border-subtle)] rounded-full overflow-hidden">
+          <div className="h-2 bg-[var(--bg-surface-alt)] border border-[var(--border-subtle)] rounded-full overflow-hidden">
             <div
-              className="h-full bg-emerald-600 transition-all duration-300"
+              className="h-full bg-emerald-500 rounded-full transition-all duration-300"
               style={{ width: `${session.dailyPct}%` }}
             />
           </div>
         </div>
 
-        <div className="sm:col-span-5 flex items-center justify-start sm:justify-end gap-2">
+        <div className="flex items-center gap-1.5 shrink-0">
           {session.last7Days.map((d) => {
             const level =
               d.mins >= 45
-                ? 'bg-emerald-600'
+                ? 'bg-emerald-500'
                 : d.mins >= 15
-                  ? 'bg-emerald-500/60'
+                  ? 'bg-emerald-400/70'
                   : d.mins > 0
-                    ? 'bg-[var(--uii-navy)]/55'
+                    ? 'bg-[var(--uii-navy)]/60'
                     : 'bg-[var(--border-subtle)]';
             return (
               <div
@@ -137,8 +141,8 @@ export function StudyRhythmPanel({ session }) {
                 title={`${d.label} (${d.key}): ${d.mins} menit`}
               >
                 <span
-                  className={`w-5 h-2 rounded-[2px] ${level} ${
-                    d.isToday ? 'ring-1 ring-[var(--text-primary)] ring-offset-1 ring-offset-[var(--bg-surface)]' : ''
+                  className={`w-5 h-2.5 rounded-sm ${level} ${
+                    d.isToday ? 'ring-2 ring-[var(--uii-navy)] ring-offset-1 ring-offset-[var(--bg-surface)]' : ''
                   }`}
                 />
                 <span className="font-mono text-[10px] text-[var(--text-muted)]">{d.label}</span>
@@ -147,6 +151,6 @@ export function StudyRhythmPanel({ session }) {
           })}
         </div>
       </div>
-    </section>
+    </div>
   );
 }

@@ -212,20 +212,24 @@ export function SqlCodeBlock({ code, title = 'SQL' }) {
   };
 
   return (
-    <div className="rounded-md overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-code)] text-slate-100 my-3">
-      <div className="flex items-center justify-between px-3.5 py-2 border-b border-white/10 bg-black/20 text-xs text-slate-300">
-        <span className="font-mono font-medium text-slate-300">{title}</span>
+    <div className="rounded-xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-code)] text-slate-100 my-3 shadow-sm">
+      <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/10 bg-black/25 text-xs text-slate-300">
+        <span className="font-mono font-semibold text-slate-200">{title}</span>
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex items-center gap-1 px-2 py-0.5 rounded hover:bg-white/10 text-slate-300 cursor-pointer bg-transparent border-0"
+          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer border transition ${
+            copied
+              ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
+              : 'bg-white/5 border-white/10 hover:bg-white/15 text-slate-200'
+          }`}
           aria-label="Salin kode"
         >
           {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-          <span>{copied ? 'Disalin' : 'Salin'}</span>
+          <span>{copied ? 'Disalin!' : 'Salin Kode'}</span>
         </button>
       </div>
-      <pre className="p-3.5 overflow-x-auto text-[0.82rem] leading-relaxed m-0 font-mono text-slate-100">
+      <pre className="p-4 overflow-x-auto text-[0.84rem] leading-relaxed m-0 font-mono text-slate-100">
         <code>{code}</code>
       </pre>
     </div>

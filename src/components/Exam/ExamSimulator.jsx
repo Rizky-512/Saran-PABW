@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Clock, Play, RotateCcw, XCircle } from 'lucide-react';
 import { TRACK_LIST, TRACKS_BY_ID } from '../../data/tracks';
 import { CrowsFootSvg, DataTable, SqlCodeBlock } from '../Course/VisualBlocks';
+import { TRACK_VISUALS } from '../Layout/trackTheme';
 
 function formatTime(sec) {
   const m = Math.floor(sec / 60);
@@ -12,6 +13,8 @@ function formatTime(sec) {
 export function ExamSimulator({ activeTrack, onSelectTrack, examHistory = [], onRecordResult }) {
   const track = TRACKS_BY_ID[activeTrack] || TRACK_LIST[0];
   const { examBank: bank, examTopics: topics, timedMinutes } = track;
+  const trackVis = TRACK_VISUALS[track.id] || TRACK_VISUALS.cpmk3;
+  const TrackIcon = trackVis.icon;
 
   const [phase, setPhase] = useState('setup');
   const [mode, setMode] = useState('practice');
@@ -88,91 +91,144 @@ export function ExamSimulator({ activeTrack, onSelectTrack, examHistory = [], on
 
   if (phase === 'setup') {
     return (
-      <div className="max-w-[920px] mx-auto space-y-6 pb-8">
-        <div className="pb-4 border-b border-[var(--border-subtle)] flex flex-wrap items-baseline justify-between gap-3">
-          <div>
-            <h1 className="font-serif-editorial text-2xl sm:text-[26px] font-semibold m-0">
-              Tryout {track.shortCode} — {track.name}
-            </h1>
-            <p className="text-xs sm:text-sm text-[var(--text-muted)] m-0 mt-1">
-              {bank.length} soal latihan &amp; simulasi ujian berbasis materi kuliah PABW ({track.tabCode}).
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono">
-            {TRACK_LIST.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => onSelectTrack(t.id)}
-                className={`px-2.5 py-1 rounded border cursor-pointer ${
-                  activeTrack === t.id
-                    ? 'bg-[var(--uii-navy)] text-white border-[var(--uii-navy)]'
-                    : 'btn-outline'
-                }`}
+      <div className="max-w-[960px] mx-auto space-y-6 pb-8">
+        <div className="card-surface overflow-hidden">
+          <div className="h-1.5 w-full" style={{ backgroundColor: trackVis.accent }} />
+          <div className="p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-start gap-3.5 min-w-0">
+              <div
+                className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-white shadow-xs"
+                style={{ backgroundColor: trackVis.accent }}
               >
-                {t.shortCode} ({t.examBank.length})
-              </button>
-            ))}
+                <TrackIcon className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Tryout &amp; Simulasi Ujian · {track.tabCode}
+                </div>
+                <h1 className="font-serif-editorial text-xl sm:text-[24px] font-bold m-0 mt-0.5 leading-snug">
+                  Tryout {track.shortCode} — {track.name}
+                </h1>
+                <p className="text-xs sm:text-sm text-[var(--text-secondary)] m-0 mt-1">
+                  {bank.length} soal latihan &amp; simulasi ujian berbasis materi kuliah PABW ({track.tabCode}).
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono">
+              {TRACK_LIST.map((t) => {
+                const tVis = TRACK_VISUALS[t.id] || TRACK_VISUALS.cpmk3;
+                const isActive = activeTrack === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => onSelectTrack(t.id)}
+                    className={`px-3 py-1.5 rounded-lg border cursor-pointer font-semibold transition inline-flex items-center gap-1.5 ${
+                      isActive ? 'text-white shadow-xs' : 'btn-outline'
+                    }`}
+                    style={
+                      isActive
+                        ? { backgroundColor: tVis.accent, borderColor: tVis.accent }
+                        : undefined
+                    }
+                  >
+                    <span
+                      className="w-2 h-2 rounded-full"
+                      style={{ backgroundColor: isActive ? '#ffffff' : tVis.accent }}
+                    />
+                    {t.shortCode} ({t.examBank.length})
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div className="card-surface p-5 space-y-4 flex flex-col justify-between">
-            <div className="space-y-3">
-              <div>
-                <div className="font-mono text-[11px] text-[var(--text-muted)] uppercase">Mode 1</div>
-                <h2 className="font-serif-editorial text-lg font-semibold m-0 mt-0.5">
-                  Latihan Per Topik (Pembahasan Langsung)
-                </h2>
-                <p className="text-xs text-[var(--text-secondary)] m-0 mt-1 leading-relaxed">
-                  Tanpa batas waktu. Setiap pilihan langsung menampilkan kunci dan penjelasannya.
-                </p>
+          <div className="card-surface overflow-hidden flex flex-col justify-between">
+            <div>
+              <div className="px-5 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-alt)] flex items-center justify-between text-xs">
+                <span className="font-mono font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Mode 1 · Bebas Waktu
+                </span>
+                <span className="font-mono font-semibold" style={{ color: trackVis.accent }}>
+                  {filteredPool.length} Soal
+                </span>
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setTopicFilter('all')}
-                  className={`px-2.5 py-1 rounded text-xs cursor-pointer border ${
-                    topicFilter === 'all'
-                      ? 'bg-[var(--uii-navy)] text-white border-[var(--uii-navy)]'
-                      : 'btn-outline'
-                  }`}
-                >
-                  Semua ({bank.length})
-                </button>
-                {Object.values(topics).map((t) => {
-                  const count = bank.filter((q) => q.topic === t.id).length;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => setTopicFilter(t.id)}
-                      className={`px-2.5 py-1 rounded text-xs cursor-pointer border ${
-                        topicFilter === t.id
-                          ? 'bg-[var(--uii-navy)] text-white border-[var(--uii-navy)]'
-                          : 'btn-outline'
-                      }`}
-                    >
-                      {t.short} ({count})
-                    </button>
-                  );
-                })}
+              <div className="p-5 space-y-3.5">
+                <div>
+                  <h2 className="font-serif-editorial text-lg font-bold m-0">
+                    Latihan Per Topik (Pembahasan Langsung)
+                  </h2>
+                  <p className="text-xs text-[var(--text-secondary)] m-0 mt-1 leading-relaxed">
+                    Tanpa batas waktu. Setiap pilihan langsung menampilkan kunci dan penjelasannya.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setTopicFilter('all')}
+                    className={`px-2.5 py-1 rounded-md text-xs cursor-pointer border font-medium transition ${
+                      topicFilter === 'all' ? 'text-white' : 'btn-outline'
+                    }`}
+                    style={
+                      topicFilter === 'all'
+                        ? { backgroundColor: trackVis.accent, borderColor: trackVis.accent }
+                        : undefined
+                    }
+                  >
+                    Semua ({bank.length})
+                  </button>
+                  {Object.values(topics).map((t) => {
+                    const count = bank.filter((q) => q.topic === t.id).length;
+                    const active = topicFilter === t.id;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setTopicFilter(t.id)}
+                        className={`px-2.5 py-1 rounded-md text-xs cursor-pointer border font-medium transition ${
+                          active ? 'text-white' : 'btn-outline'
+                        }`}
+                        style={
+                          active
+                            ? { backgroundColor: trackVis.accent, borderColor: trackVis.accent }
+                            : undefined
+                        }
+                      >
+                        {t.short} ({count})
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => startExam('practice')}
-              className="btn-outline w-full py-2.5 px-4 text-xs inline-flex items-center justify-center gap-1.5"
-            >
-              <Play className="w-3.5 h-3.5" /> Mulai Latihan ({filteredPool.length} Soal)
-            </button>
+            <div className="px-5 pb-5">
+              <button
+                type="button"
+                onClick={() => startExam('practice')}
+                className="btn-outline w-full py-2.5 px-4 text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+              >
+                <Play className="w-3.5 h-3.5" /> Mulai Latihan ({filteredPool.length} Soal)
+              </button>
+            </div>
           </div>
 
-          <div className="card-surface p-5 space-y-4 flex flex-col justify-between">
-            <div className="space-y-2.5">
-              <div>
-                <div className="font-mono text-[11px] text-[var(--text-muted)] uppercase">Mode 2</div>
-                <h2 className="font-serif-editorial text-lg font-semibold m-0 mt-0.5">
+          <div className="card-surface overflow-hidden flex flex-col justify-between">
+            <div>
+              <div
+                className="px-5 py-3 text-white flex items-center justify-between text-xs"
+                style={{ backgroundColor: trackVis.accent }}
+              >
+                <span className="font-mono font-semibold uppercase tracking-wider text-white/90">
+                  Mode 2 · Simulasi Penuh
+                </span>
+                <span className="font-mono font-semibold">
+                  {bank.length} Soal · {timedMinutes}m
+                </span>
+              </div>
+              <div className="p-5 space-y-2.5">
+                <h2 className="font-serif-editorial text-lg font-bold m-0">
                   Simulasi Ujian ({timedMinutes} Menit)
                 </h2>
                 <p className="text-xs text-[var(--text-secondary)] m-0 mt-1 leading-relaxed">
@@ -180,13 +236,16 @@ export function ExamSimulator({ activeTrack, onSelectTrack, examHistory = [], on
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => startExam('timed')}
-              className="btn-primary w-full py-2.5 px-4 text-xs inline-flex items-center justify-center gap-1.5"
-            >
-              <Clock className="w-3.5 h-3.5" /> Mulai Simulasi ({bank.length} Soal · {timedMinutes} Menit)
-            </button>
+            <div className="px-5 pb-5">
+              <button
+                type="button"
+                onClick={() => startExam('timed')}
+                className="w-full py-2.5 px-4 rounded-lg text-xs font-semibold text-white cursor-pointer transition hover:brightness-110 active:scale-[0.99] inline-flex items-center justify-center gap-1.5 shadow-xs"
+                style={{ backgroundColor: trackVis.accent }}
+              >
+                <Clock className="w-3.5 h-3.5" /> Mulai Simulasi ({bank.length} Soal · {timedMinutes} Menit)
+              </button>
+            </div>
           </div>
         </div>
 

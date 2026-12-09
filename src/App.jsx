@@ -4,6 +4,8 @@ import { useTheme } from './hooks/useTheme';
 import { useProgress } from './hooks/useProgress';
 import { useStudySession } from './hooks/useStudySession';
 import { Navbar } from './components/Layout/Navbar';
+import { QuickResumeBar } from './components/Layout/QuickResumeBar';
+import { ScrollToTopButton } from './components/Layout/ScrollToTopButton';
 import { Dashboard } from './components/Layout/Dashboard';
 import { GuidedCourse } from './components/Course/GuidedCourse';
 import { LabsHub } from './components/Labs/LabsHub';
@@ -37,6 +39,7 @@ export function App() {
 
   const [activeView, setActiveView] = useState('dashboard');
   const [zenMode, setZenMode] = useState(false);
+  const [showResumeBar, setShowResumeBar] = useState(true);
 
   const initialTrackObj = TRACKS_BY_ID[activeTrack] || TRACKS_BY_ID.cpmk1a;
   const [activeLessonId, setActiveLessonId] = useState(
@@ -96,6 +99,16 @@ export function App() {
   return (
     <div className="min-h-screen flex flex-col">
       {!hideChrome && (
+        <QuickResumeBar
+          visible={showResumeBar && activeView !== 'course'}
+          onDismiss={() => setShowResumeBar(false)}
+          activeTrack={activeTrack}
+          progress={progress}
+          onResumeLesson={handleStartLesson}
+        />
+      )}
+
+      {!hideChrome && (
         <Navbar
           activeView={activeView}
           onNavigate={handleNavigate}
@@ -109,7 +122,7 @@ export function App() {
 
       <EyeBreakNotice session={session} />
 
-      <main className="flex-1 max-w-[1140px] w-full mx-auto px-4 sm:px-6 py-8">
+      <main className="flex-1 max-w-[1180px] w-full mx-auto px-4 sm:px-6 py-8">
         {activeView === 'dashboard' && (
           <Dashboard
             activeTrack={activeTrack}
@@ -171,10 +184,12 @@ export function App() {
       </main>
 
       {!hideChrome && (
-        <footer className="border-t border-[var(--border-subtle)] py-4 px-6 text-center text-xs text-[var(--text-muted)]">
+        <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] py-4 px-6 text-center text-xs text-[var(--text-muted)]">
           PABW Notes (SIF302) · CPMK 1 (P2–P6 &amp; P8–P12), CPMK 3 (P19–P21), CPMK 4 (P23–P24) · Progres &amp; sesi harian tersimpan lokal di browser
         </footer>
       )}
+
+      <ScrollToTopButton />
     </div>
   );
 }

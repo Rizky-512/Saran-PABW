@@ -1,4 +1,5 @@
 import { TRACK_LIST, TRACKS_BY_ID } from '../../data/tracks';
+import { TRACK_VISUALS } from '../Layout/trackTheme';
 import { CrowsFootLab } from './CrowsFootLab';
 import { DependencyNormLab } from './DependencyNormLab';
 import { QueryPipelineLab } from './QueryPipelineLab';
@@ -41,63 +42,69 @@ export function LabsHub({
   onCompleteLab,
 }) {
   const track = TRACKS_BY_ID[activeTrack] || TRACK_LIST[0];
+  const visual = TRACK_VISUALS[activeTrack] || TRACK_VISUALS.cpmk1a;
   const tabs = LABS_BY_TRACK[activeTrack] || LABS_BY_TRACK.cpmk1a;
   const currentLab = tabs.some((t) => t.id === activeLab) ? activeLab : tabs[0].id;
 
   return (
-    <div className="space-y-6">
-      <div className="pb-4 border-b border-[var(--border-subtle)] space-y-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <div>
-            <h1 className="font-serif-editorial text-2xl font-semibold m-0">
-              Lab Praktik · {track.name}
-            </h1>
-            <p className="text-xs sm:text-sm text-[var(--text-muted)] m-0 mt-1">
-              Eksperimen interaktif langsung di browser — ubah kode, lihat dampaknya seketika.
-            </p>
+    <div className="space-y-6 pb-8">
+      <div className="card-surface overflow-hidden">
+        <div className="h-1.5" style={{ backgroundColor: visual.accent }} />
+        <div className="p-5 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div className="text-xs font-bold uppercase tracking-wider" style={{ color: visual.accent }}>
+                Laboratorium Interaktif · {track.shortCode}
+              </div>
+              <h1 className="font-display text-xl sm:text-2xl font-extrabold m-0 mt-0.5">
+                Lab Praktik · {track.name}
+              </h1>
+              <p className="text-xs sm:text-sm text-[var(--text-secondary)] m-0 mt-1">
+                Eksperimen langsung di browser tanpa takut salah — ubah kode dan lihat hasilnya seketika.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+              {TRACK_LIST.map((t) => {
+                const tv = TRACK_VISUALS[t.id] || TRACK_VISUALS.cpmk1a;
+                const active = activeTrack === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => {
+                      onSelectTrack(t.id);
+                      onSelectLab(t.defaultLab);
+                    }}
+                    className={`px-3 py-1.5 rounded-lg border cursor-pointer transition ${
+                      active ? 'text-white border-transparent' : 'btn-outline'
+                    }`}
+                    style={active ? { backgroundColor: tv.accent } : undefined}
+                  >
+                    {t.shortCode}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono">
-            {TRACK_LIST.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => {
-                  onSelectTrack(t.id);
-                  onSelectLab(t.defaultLab);
-                }}
-                className={`px-2.5 py-1 rounded border cursor-pointer ${
-                  activeTrack === t.id
-                    ? 'bg-[var(--uii-navy)] text-white border-[var(--uii-navy)]'
-                    : 'btn-outline'
-                }`}
-              >
-                {t.shortCode}
-              </button>
-            ))}
-          </div>
-        </div>
 
-        <div className="flex flex-wrap gap-5">
-          {tabs.map((t) => {
-            const active = currentLab === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => onSelectLab(t.id)}
-                className={`relative pb-2 text-xs sm:text-[13px] bg-transparent border-0 cursor-pointer transition ${
-                  active
-                    ? 'text-[var(--text-primary)] font-semibold'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                {t.label}
-                {active && (
-                  <span className="absolute inset-x-0 bottom-0 h-[2px] bg-[var(--uii-navy)]" />
-                )}
-              </button>
-            );
-          })}
+          <div className="flex flex-wrap gap-2 pt-2 border-t border-[var(--border-subtle)]">
+            {tabs.map((t) => {
+              const active = currentLab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => onSelectLab(t.id)}
+                  className={`px-3.5 py-2 rounded-lg text-xs font-semibold border cursor-pointer transition ${
+                    active ? 'text-white border-transparent shadow-sm' : 'btn-outline'
+                  }`}
+                  style={active ? { backgroundColor: visual.accent } : undefined}
+                >
+                  {t.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
