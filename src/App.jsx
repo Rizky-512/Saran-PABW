@@ -1,19 +1,21 @@
 import { useEffect, useState } from 'react';
-import { ALL_LESSONS } from './data/curriculum';
-import { ALL_PHP_LESSONS } from './data/phpCurriculum';
+import { getTrackForLabId, getTrackForLessonId, TRACKS_BY_ID } from './data/tracks';
 import { useTheme } from './hooks/useTheme';
 import { useProgress } from './hooks/useProgress';
+import { useStudySession } from './hooks/useStudySession';
 import { Navbar } from './components/Layout/Navbar';
 import { Dashboard } from './components/Layout/Dashboard';
 import { GuidedCourse } from './components/Course/GuidedCourse';
 import { LabsHub } from './components/Labs/LabsHub';
 import { ExamSimulator } from './components/Exam/ExamSimulator';
 import { CheatSheetView } from './components/CheatSheet/CheatSheetView';
+import { EyeBreakNotice } from './components/Study/StudySessionBar';
 
 const TRACK_KEY = 'pabw_active_track_v1';
 
 export function App() {
   const { theme, toggleTheme } = useTheme();
+  const session = useStudySession();
   const {
     progress,
     markLessonStage,
@@ -27,17 +29,20 @@ export function App() {
   const [activeTrack, setActiveTrack] = useState(() => {
     try {
       const saved = localStorage.getItem(TRACK_KEY);
-      return saved === 'cpmk4' ? 'cpmk4' : 'cpmk3';
+      return saved && TRACKS_BY_ID[saved] ? saved : 'cpmk1a';
     } catch {
-      return 'cpmk3';
+      return 'cpmk1a';
     }
   });
 
   const [activeView, setActiveView] = useState('dashboard');
+  const [zenMode, setZenMode] = useState(false);
+
+  const initialTrackObj = TRACKS_BY_ID[activeTrack] || TRACKS_BY_ID.cpmk1a;
   const [activeLessonId, setActiveLessonId] = useState(
-    progress.lastLessonByTrack?.[activeTrack] || (activeTrack === 'cpmk4' ? 'p23-1' : 'p19-1')
+    progress.lastLessonByTrack?.[activeTrack] || initialTrackObj.lessons[0].id
   );
-  const [activeLab, setActiveLab] = useState(activeTrack === 'cpmk4' ? 'php_runner' : 'crowsfoot');
+  const [activeLab, setActiveLab] = useState(initialTrackObj.defaultLab);
 
   useEffect(() => {
     try {
@@ -48,15 +53,15 @@ export function App() {
   }, [activeTrack]);
 
   const handleSelectTrack = (nextTrack) => {
+    const tObj = TRACKS_BY_ID[nextTrack];
+    if (!tObj) return;
     setActiveTrack(nextTrack);
-    const defaultLesson =
-      progress.lastLessonByTrack?.[nextTrack] || (nextTrack === 'cpmk4' ? 'p23-1' : 'p19-1');
-    setActiveLessonId(defaultLesson);
-    setActiveLab(nextTrack === 'cpmk4' ? 'php_runner' : 'crowsfoot');
+    setActiveLessonId(progress.lastLessonByTrack?.[nextTrack] || tObj.lessons[0].id);
+    setActiveLab(tObj.defaultLab);
   };
 
   const handleStartLesson = (lessonId) => {
-    const inferredTrack = ALL_PHP_LESSONS.some((l) => l.id === lessonId) ? 'cpmk4' : 'cpmk3';
+    const inferredTrack = getTrackForLessonId(lessonId);
     if (inferredTrack !== activeTrack) setActiveTrack(inferredTrack);
     setActiveLessonId(lessonId);
     setLastLesson(lessonId, inferredTrack);
@@ -65,36 +70,44 @@ export function App() {
   };
 
   const handleOpenLab = (labId) => {
-    const resolvedLab = labId || (activeTrack === 'cpmk4' ? 'php_runner' : 'crowsfoot');
-    const inferredTrack =
-      resolvedLab === 'php_runner' || resolvedLab === 'php_security' ? 'cpmk4' : 'cpmk3';
+    const trackObj = TRACKS_BY_ID[activeTrack] || TRACKS_BY_ID.cpmk1a;
+    const resolvedLab = labId || trackObj.defaultLab;
+    const inferredTrack = getTrackForLabId(resolvedLab);
     if (inferredTrack !== activeTrack) setActiveTrack(inferredTrack);
     setActiveLab(resolvedLab);
     setActiveView('labs');
+    setZenMode(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleNavigate = (view) => {
     setActiveView(view);
+    if (view !== 'course') setZenMode(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Keep activeLessonId aligned with activeTrack
-  const trackLessons = activeTrack === 'cpmk4' ? ALL_PHP_LESSONS : ALL_LESSONS;
-  const effectiveLessonId = trackLessons.some((l) => l.id === activeLessonId)
+  const currentTrackObj = TRACKS_BY_ID[activeTrack] || TRACKS_BY_ID.cpmk1a;
+  const effectiveLessonId = currentTrackObj.lessons.some((l) => l.id === activeLessonId)
     ? activeLessonId
-    : trackLessons[0].id;
+    : currentTrackObj.lessons[0].id;
+
+  const hideChrome = zenMode && activeView === 'course';
 
   return (
     <div className="min-h-screen flex flex-col">
-      <Navbar
-        activeView={activeView}
-        onNavigate={handleNavigate}
-        activeTrack={activeTrack}
-        onSelectTrack={handleSelectTrack}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-      />
+      {!hideChrome && (
+        <Navbar
+          activeView={activeView}
+          onNavigate={handleNavigate}
+          activeTrack={activeTrack}
+          onSelectTrack={handleSelectTrack}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          session={session}
+        />
+      )}
+
+      <EyeBreakNotice session={session} />
 
       <main className="flex-1 max-w-[1140px] w-full mx-auto px-4 sm:px-6 py-8">
         {activeView === 'dashboard' && (
@@ -102,6 +115,7 @@ export function App() {
             activeTrack={activeTrack}
             onSelectTrack={handleSelectTrack}
             progress={progress}
+            session={session}
             onStartLesson={handleStartLesson}
             onOpenLab={handleOpenLab}
             onOpenExam={() => handleNavigate('exam')}
@@ -116,6 +130,8 @@ export function App() {
             activeLessonId={effectiveLessonId}
             completedLessons={progress.completedLessons}
             lessonStages={progress.lessonStages}
+            zenMode={zenMode}
+            onToggleZenMode={setZenMode}
             onSelectLesson={(id) => {
               setActiveLessonId(id);
               setLastLesson(id, activeTrack);
@@ -154,9 +170,11 @@ export function App() {
         )}
       </main>
 
-      <footer className="border-t border-[var(--border-subtle)] py-4 px-6 text-center text-xs text-[var(--text-muted)]">
-        PABW Notes (SIF302) · CPMK 3 Database (P19–P21) &amp; CPMK 4 PHP Modern (P23–P24) · Progres tersimpan lokal di browser masing-masing
-      </footer>
+      {!hideChrome && (
+        <footer className="border-t border-[var(--border-subtle)] py-4 px-6 text-center text-xs text-[var(--text-muted)]">
+          PABW Notes (SIF302) · CPMK 1 (P2–P6 &amp; P8–P12), CPMK 3 (P19–P21), CPMK 4 (P23–P24) · Progres &amp; sesi harian tersimpan lokal di browser
+        </footer>
+      )}
     </div>
   );
 }

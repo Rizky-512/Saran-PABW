@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
+  ArrowDown,
+  ArrowUp,
   CheckCircle2,
   Database,
   Eye,
@@ -12,6 +14,7 @@ import {
 import { DATASETS } from '../../db/datasets';
 import { compareResults, runDdlTestSuite, runQuery } from '../../db/sqlEngine';
 import { gradePhpCode } from '../../engine/phpEvaluator';
+import { gradeJsCode, gradeWebCode } from '../../engine/frontendEvaluator';
 import { CROWS_FOOT_ENDS } from '../../data/erdCases';
 import { CrowsFootMiniGlyph, CrowsFootSvg, DataTable, SqlCodeBlock } from './VisualBlocks';
 
@@ -1042,6 +1045,358 @@ function SecurityAuditTask({ task, examMode, onPass }) {
 }
 
 // =========================================================================
+// 7. HTML/CSS/VUE CODE CHECKER + OPTIONAL LIVE SANDBOXED PREVIEW (CPMK 1)
+// =========================================================================
+function WebCodeTask({ task, examMode, onPass }) {
+  const [code, setCode] = useState(task.starterCode || '');
+  const [report, setReport] = useState(null);
+
+  useEffect(() => {
+    setCode(task.starterCode || '');
+    setReport(null);
+  }, [task]);
+
+  const handleCheck = () => {
+    const res = gradeWebCode(code, task);
+    setReport(res);
+    if (res.passed) onPass?.();
+  };
+
+  const previewDoc = task.previewHtml
+    ? `<!doctype html><html><head><style>body{margin:12px;font-family:system-ui,sans-serif;font-size:13px;}${code}</style></head><body>${task.previewHtml}</body></html>`
+    : null;
+
+  return (
+    <div className="space-y-3.5">
+      <p className="text-sm m-0 leading-relaxed">{task.prompt}</p>
+
+      <div className="space-y-2">
+        <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+          <span>Editor Kode (Ctrl + Enter untuk periksa)</span>
+          <button
+            type="button"
+            onClick={() => setCode(task.starterCode || '')}
+            className="inline-flex items-center gap-1 hover:underline bg-transparent border-0 text-[var(--text-muted)] cursor-pointer"
+          >
+            <RotateCcw className="w-3 h-3" /> Reset
+          </button>
+        </div>
+        <textarea
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          onKeyDown={(e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+              e.preventDefault();
+              handleCheck();
+            }
+          }}
+          rows={8}
+          spellCheck={false}
+          aria-label="Editor kode HTML/CSS"
+          className="w-full p-3.5 rounded-md font-mono text-xs sm:text-sm bg-[var(--bg-code)] text-slate-100 border border-[var(--border-strong)] resize-y leading-relaxed"
+        />
+        <button
+          type="button"
+          onClick={handleCheck}
+          className="btn-primary px-4 py-2 text-xs inline-flex items-center gap-1.5"
+        >
+          <ShieldCheck className="w-3.5 h-3.5" />
+          {examMode ? 'Nilai Jawaban' : 'Periksa Kode'}
+        </button>
+      </div>
+
+      {previewDoc && (
+        <div className="space-y-1">
+          <div className="text-[11px] font-mono text-[var(--text-muted)]">Pratinjau langsung:</div>
+          <iframe
+            title="Pratinjau CSS"
+            sandbox=""
+            srcDoc={previewDoc}
+            className="w-full h-36 rounded-md border border-[var(--border-subtle)] bg-white"
+          />
+        </div>
+      )}
+
+      <ProgressiveHints
+        hints={task.hints}
+        solutionSql={task.solutionCode}
+        solutionTitle="Kunci Referensi"
+        examMode={examMode}
+      />
+
+      {report && (
+        <div className="space-y-2">
+          <div
+            className={`p-3 rounded-md border text-xs font-semibold flex items-center gap-2 ${
+              report.passed
+                ? 'bg-[var(--success-bg)] border-[var(--success-border)] text-[var(--success-text)]'
+                : 'bg-[var(--danger-bg)] border-[var(--danger-border)] text-[var(--danger-text)]'
+            }`}
+          >
+            {report.passed ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <XCircle className="w-4 h-4 shrink-0" />}
+            <span>
+              {report.passed ? 'Semua kriteria terpenuhi.' : 'Ada beberapa bagian yang belum sesuai:'}
+            </span>
+          </div>
+          <div className="space-y-1.5">
+            {report.results.map((r, i) => (
+              <div
+                key={i}
+                className={`p-2.5 rounded-md border text-xs flex items-start gap-2 ${
+                  r.passed
+                    ? 'bg-[var(--success-bg)]/60 border-[var(--success-border)]'
+                    : 'bg-[var(--danger-bg)]/70 border-[var(--danger-border)]'
+                }`}
+              >
+                {r.passed ? (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                ) : (
+                  <XCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                )}
+                <div>
+                  <div className="font-semibold">{r.label}</div>
+                  <div className="text-[11px] text-[var(--text-secondary)]">{r.detail}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// =========================================================================
+// 8. LIVE JAVASCRIPT ES6+ / ASYNC / JSON / LOCALSTORAGE RUNNER (CPMK 1B)
+// =========================================================================
+function JsCodeTask({ task, examMode, onPass }) {
+  const [code, setCode] = useState(task.starterCode || '');
+  const [report, setReport] = useState(null);
+  const [running, setRunning] = useState(false);
+
+  useEffect(() => {
+    setCode(task.starterCode || '');
+    setReport(null);
+  }, [task]);
+
+  const handleRun = async () => {
+    setRunning(true);
+    const res = await gradeJsCode(code, task);
+    setReport(res);
+    setRunning(false);
+    if (res.passed) onPass?.();
+  };
+
+  return (
+    <div className="space-y-3.5">
+      <p className="text-sm m-0 leading-relaxed">{task.prompt}</p>
+
+      <div className="space-y-2">
+        <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+          <span>Editor JavaScript ES6+ (Ctrl + Enter untuk jalankan)</span>
+          <button
+            type="button"
+            onClick={() => setCode(task.starterCode || '')}
+            className="inline-flex items-center gap-1 hover:underline bg-transparent border-0 text-[var(--text-muted)] cursor-pointer"
+          >
+            <RotateCcw className="w-3 h-3" /> Reset
+          </button>
+        </div>
+        <textarea
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          onKeyDown={(e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+              e.preventDefault();
+              handleRun();
+            }
+          }}
+          rows={8}
+          spellCheck={false}
+          aria-label="Editor kode JavaScript"
+          className="w-full p-3.5 rounded-md font-mono text-xs sm:text-sm bg-[var(--bg-code)] text-slate-100 border border-[var(--border-strong)] resize-y leading-relaxed"
+        />
+        <button
+          type="button"
+          disabled={running}
+          onClick={handleRun}
+          className="btn-primary px-4 py-2 text-xs inline-flex items-center gap-1.5 disabled:opacity-50"
+        >
+          <Play className="w-3.5 h-3.5" />
+          {running ? 'Menjalankan...' : examMode ? 'Jalankan & Nilai Jawaban' : 'Jalankan & Uji Kasus'}
+        </button>
+      </div>
+
+      <ProgressiveHints
+        hints={task.hints}
+        solutionSql={task.solutionCode}
+        solutionTitle="Kunci Referensi JS"
+        examMode={examMode}
+      />
+
+      {report && (
+        <div className="space-y-2">
+          <div
+            className={`p-3 rounded-md border text-xs font-semibold flex items-center gap-2 ${
+              report.passed
+                ? 'bg-[var(--success-bg)] border-[var(--success-border)] text-[var(--success-text)]'
+                : 'bg-[var(--danger-bg)] border-[var(--danger-border)] text-[var(--danger-text)]'
+            }`}
+          >
+            {report.passed ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <XCircle className="w-4 h-4 shrink-0" />}
+            <span>
+              {report.passed ? 'Semua uji JavaScript lulus.' : 'Masih ada kasus uji yang gagal:'}
+            </span>
+          </div>
+          <div className="space-y-1.5">
+            {report.results.map((r, i) => (
+              <div
+                key={i}
+                className={`p-2.5 rounded-md border text-xs flex items-start gap-2 ${
+                  r.passed
+                    ? 'bg-[var(--success-bg)]/60 border-[var(--success-border)]'
+                    : 'bg-[var(--danger-bg)]/70 border-[var(--danger-border)]'
+                }`}
+              >
+                {r.passed ? (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                ) : (
+                  <XCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                )}
+                <div>
+                  <div className="font-semibold">{r.label}</div>
+                  <div className="text-[11px] font-mono text-[var(--text-secondary)] mt-0.5">
+                    {r.detail}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// =========================================================================
+// 9. PARSONS PROBLEM (REORDER STEPS / CODE LINES — LOW COGNITIVE OVERLOAD)
+// =========================================================================
+function ParsonsOrderTask({ task, examMode, onPass }) {
+  const [order, setOrder] = useState(task.initialOrder || []);
+  const [verdict, setVerdict] = useState(null);
+
+  useEffect(() => {
+    setOrder(task.initialOrder || []);
+    setVerdict(null);
+  }, [task]);
+
+  const itemMap = Object.fromEntries((task.items || []).map((it) => [it.id, it.text]));
+
+  const move = (idx, dir) => {
+    const nextIdx = idx + dir;
+    if (nextIdx < 0 || nextIdx >= order.length) return;
+    const copy = [...order];
+    [copy[idx], copy[nextIdx]] = [copy[nextIdx], copy[idx]];
+    setOrder(copy);
+    setVerdict(null);
+  };
+
+  const handleVerify = () => {
+    const passed =
+      order.length === task.correctOrder.length &&
+      order.every((id, i) => id === task.correctOrder[i]);
+    setVerdict({ passed });
+    if (passed) onPass?.();
+  };
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm m-0 leading-relaxed">{task.prompt}</p>
+
+      <div className="space-y-2">
+        {order.map((id, idx) => (
+          <div
+            key={id}
+            className="p-3 rounded-md bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-between gap-3"
+          >
+            <div className="flex items-baseline gap-3 min-w-0 text-xs sm:text-sm">
+              <span className="font-mono text-xs text-[var(--text-muted)] w-5 shrink-0">
+                {idx + 1}.
+              </span>
+              <span className="leading-relaxed">{itemMap[id]}</span>
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                disabled={idx === 0}
+                onClick={() => move(idx, -1)}
+                aria-label="Geser ke atas"
+                className="btn-outline w-7 h-7 flex items-center justify-center disabled:opacity-30"
+              >
+                <ArrowUp className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                disabled={idx === order.length - 1}
+                onClick={() => move(idx, 1)}
+                aria-label="Geser ke bawah"
+                className="btn-outline w-7 h-7 flex items-center justify-center disabled:opacity-30"
+              >
+                <ArrowDown className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={handleVerify}
+          className="btn-primary px-4 py-2 text-xs inline-flex items-center gap-1.5"
+        >
+          <ShieldCheck className="w-3.5 h-3.5" /> Periksa Urutan
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setOrder(task.initialOrder || []);
+            setVerdict(null);
+          }}
+          className="btn-outline px-3 py-2 text-xs inline-flex items-center gap-1"
+        >
+          <RotateCcw className="w-3 h-3" /> Acak ulang
+        </button>
+      </div>
+
+      <ProgressiveHints hints={task.hints} explanation={task.explanation} examMode={examMode} />
+
+      {verdict && (
+        <div
+          className={`p-3 rounded-md border text-xs space-y-1 ${
+            verdict.passed
+              ? 'bg-[var(--success-bg)] border-[var(--success-border)] text-[var(--success-text)]'
+              : 'bg-[var(--danger-bg)] border-[var(--danger-border)] text-[var(--danger-text)]'
+          }`}
+        >
+          <div className="font-semibold flex items-center gap-1.5">
+            {verdict.passed ? <CheckCircle2 className="w-4 h-4" /> : <XCircle className="w-4 h-4" />}
+            <span>
+              {verdict.passed
+                ? 'Urutan tepat.'
+                : 'Urutan belum pas — coba geser kembali langkah yang masih tertukar.'}
+            </span>
+          </div>
+          {verdict.passed && task.explanation && (
+            <div className="text-[var(--text-primary)]">{task.explanation}</div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// =========================================================================
 // UNIFIED DISPATCHER
 // =========================================================================
 export function InteractiveTaskWidget({ task, examMode = false, onPass }) {
@@ -1063,6 +1418,15 @@ export function InteractiveTaskWidget({ task, examMode = false, onPass }) {
   }
   if (task.type === 'security_audit') {
     return <SecurityAuditTask task={task} examMode={examMode} onPass={onPass} />;
+  }
+  if (task.type === 'web_code') {
+    return <WebCodeTask task={task} examMode={examMode} onPass={onPass} />;
+  }
+  if (task.type === 'js_code') {
+    return <JsCodeTask task={task} examMode={examMode} onPass={onPass} />;
+  }
+  if (task.type === 'parsons_order') {
+    return <ParsonsOrderTask task={task} examMode={examMode} onPass={onPass} />;
   }
   return null;
 }

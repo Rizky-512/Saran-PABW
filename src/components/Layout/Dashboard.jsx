@@ -1,20 +1,21 @@
 import { ArrowRight, RotateCcw } from 'lucide-react';
-import { ALL_LESSONS, MODULES } from '../../data/curriculum';
-import { ALL_PHP_LESSONS, PHP_MODULES, PHP_UPCOMING_MODULES } from '../../data/phpCurriculum';
+import { TRACK_LIST, TRACKS_BY_ID } from '../../data/tracks';
+import { StudyRhythmPanel } from '../Study/StudySessionBar';
+import { WarmupCard } from '../Study/WarmupCard';
 
 export function Dashboard({
   activeTrack,
   onSelectTrack,
   progress,
+  session,
   onStartLesson,
   onOpenLab,
   onOpenExam,
   onOpenCheatSheet,
   onResetProgress,
 }) {
-  const isPhp = activeTrack === 'cpmk4';
-  const modules = isPhp ? PHP_MODULES : MODULES;
-  const lessons = isPhp ? ALL_PHP_LESSONS : ALL_LESSONS;
+  const track = TRACKS_BY_ID[activeTrack] || TRACK_LIST[0];
+  const { modules, lessons } = track;
 
   const trackLastId = progress.lastLessonByTrack?.[activeTrack] || lessons[0].id;
   const resumeLesson = lessons.find((l) => l.id === trackLastId) || lessons[0];
@@ -28,29 +29,25 @@ export function Dashboard({
   const passedExams = lessons.filter((l) => progress.lessonStages?.[l.id]?.exam).length;
 
   return (
-    <div className="max-w-[880px] mx-auto space-y-10 pb-10">
-      {/* Open Editorial Intro (no boxed SaaS hero card) */}
-      <section className="space-y-6 pb-8 border-b border-[var(--border-subtle)]">
-        {/* Track Selector Tabs */}
-        <div className="flex flex-wrap items-center gap-6 border-b border-[var(--border-subtle)]">
-          {[
-            { id: 'cpmk3', code: 'CPMK 3', name: 'Database (P19–P21)' },
-            { id: 'cpmk4', code: 'CPMK 4', name: 'PHP & Keamanan (P23–P24)' },
-          ].map((t) => {
+    <div className="max-w-[900px] mx-auto space-y-8 pb-10">
+      {/* Open Editorial Header + 4-Block Track Switcher */}
+      <section className="space-y-6 pb-7 border-b border-[var(--border-subtle)]">
+        <div className="flex items-center gap-5 overflow-x-auto scroller border-b border-[var(--border-subtle)]">
+          {TRACK_LIST.map((t) => {
             const active = activeTrack === t.id;
             return (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => onSelectTrack(t.id)}
-                className={`relative pb-3 text-sm bg-transparent border-0 cursor-pointer transition flex items-baseline gap-2 ${
+                className={`relative pb-3 text-xs sm:text-sm whitespace-nowrap bg-transparent border-0 cursor-pointer transition flex items-baseline gap-1.5 ${
                   active
                     ? 'text-[var(--text-primary)] font-semibold'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                <span className="font-mono text-xs">{t.code}</span>
-                <span>{t.name}</span>
+                <span className="font-mono text-[11px]">{t.shortCode}</span>
+                <span>{t.tabCode}</span>
                 {active && (
                   <span className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-[var(--uii-navy)]" />
                 )}
@@ -59,24 +56,19 @@ export function Dashboard({
           })}
         </div>
 
-        <div className="space-y-3 max-w-2xl">
-          <h1 className="font-serif-editorial text-3xl sm:text-[34px] font-semibold m-0 leading-[1.2] text-[var(--text-primary)]">
-            {isPhp
-              ? 'PHP Modern, Form, Sesi, dan Keamanan Web dari dasar.'
-              : 'Belajar Database dari nol: ERD, Normalisasi, hingga SQL.'}
+        <div className="space-y-2.5 max-w-2xl">
+          <h1 className="font-serif-editorial text-2xl sm:text-[32px] font-semibold m-0 leading-[1.2] text-[var(--text-primary)]">
+            {track.headline}
           </h1>
           <p className="text-sm sm:text-[15px] text-[var(--text-secondary)] m-0 leading-relaxed">
-            {isPhp
-              ? 'Catatan belajar bertahap untuk CPMK 4 (Pertemuan 23–24). Mulai dari cara kerja PHP di server, PHP 8 modern, form & sesi, hingga pertahanan OWASP, CSRF, dan PDO anti-SQL Injection.'
-              : 'Catatan belajar bertahap untuk CPMK 3 (Pertemuan 19–21). Tiap bab dibagi menjadi bacaan ringkas, praktek langsung dengan petunjuk, lalu ujian bab otomatis.'}
+            {track.summary}
           </p>
         </div>
 
-        {/* Minimal hairline progress + single action */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
           <div className="space-y-1.5 min-w-[240px] flex-1 max-w-sm">
             <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
-              <span>Progres {isPhp ? 'CPMK 4' : 'CPMK 3'}</span>
+              <span>Progres {track.shortCode}</span>
               <span className="font-mono text-[var(--text-primary)]">
                 {trackPct}% · {passedExams}/{lessons.length} ujian bab
               </span>
@@ -95,38 +87,34 @@ export function Dashboard({
               onClick={() => onStartLesson(resumeLesson.id)}
               className="btn-primary px-4 py-2.5 text-sm inline-flex items-center gap-2"
             >
-              <span>
-                {stageUnitsDone > 0 ? 'Lanjutkan materi' : 'Mulai dari bab pertama'}
-              </span>
+              <span>{stageUnitsDone > 0 ? 'Lanjutkan materi' : 'Mulai dari bab pertama'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
-            <button
-              type="button"
-              onClick={onOpenExam}
-              className="btn-outline px-4 py-2.5 text-sm"
-            >
+            <button type="button" onClick={onOpenExam} className="btn-outline px-4 py-2.5 text-sm">
               Tryout
             </button>
           </div>
         </div>
       </section>
 
-      {/* Syllabus / Table of Contents (Clean editorial list, no card-in-card nesting) */}
-      <section className="space-y-9">
+      {/* Evidence-based 1-Hour Daily Study Rhythm + Low-Friction Active Recall Warmup */}
+      <div className="space-y-3">
+        <StudyRhythmPanel session={session} />
+        <WarmupCard questions={track.examBank} trackLabel={track.shortCode} />
+      </div>
+
+      {/* Clean Syllabus / Table of Contents */}
+      <section className="space-y-8">
         {modules.map((mod) => (
-          <div key={mod.id} className="space-y-3">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <div>
-                <span className="font-mono text-xs text-[var(--uii-navy-bright)] mr-2.5">
-                  {mod.code}
-                </span>
-                <h2 className="font-serif-editorial text-xl font-semibold m-0 inline">
-                  {mod.title}
-                </h2>
-                <p className="text-xs sm:text-[13px] text-[var(--text-muted)] m-0 mt-1">
-                  {mod.subtitle}
-                </p>
-              </div>
+          <div key={mod.id} className="space-y-2.5">
+            <div>
+              <span className="font-mono text-xs text-[var(--uii-navy-bright)] mr-2.5">
+                {mod.code}
+              </span>
+              <h2 className="font-serif-editorial text-xl font-semibold m-0 inline">{mod.title}</h2>
+              <p className="text-xs sm:text-[13px] text-[var(--text-muted)] m-0 mt-0.5">
+                {mod.subtitle}
+              </p>
             </div>
 
             <div className="border-t border-b border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)] bg-[var(--bg-surface)] rounded-md px-4 sm:px-5">
@@ -177,14 +165,13 @@ export function Dashboard({
           </div>
         ))}
 
-        {/* Upcoming CPMK 4 roadmap ("cicilan") */}
-        {isPhp && (
+        {track.upcoming?.length > 0 && (
           <div className="space-y-2.5 pt-2">
             <div className="text-xs font-mono text-[var(--text-muted)]">
-              Rencana cicilan materi berikutnya (CPMK 4)
+              Rencana cicilan materi berikutnya ({track.shortCode})
             </div>
             <div className="border border-dashed border-[var(--border-strong)] rounded-md divide-y divide-[var(--border-subtle)] px-4 sm:px-5">
-              {PHP_UPCOMING_MODULES.map((u) => (
+              {track.upcoming.map((u) => (
                 <div key={u.id} className="py-3 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
                   <div>
                     <span className="font-mono text-xs text-[var(--text-muted)] mr-2">{u.code}</span>
@@ -198,20 +185,18 @@ export function Dashboard({
         )}
       </section>
 
-      {/* Quiet Utility Links Row */}
+      {/* Quiet Utility Row */}
       <section className="pt-6 border-t border-[var(--border-subtle)] grid grid-cols-1 sm:grid-cols-3 gap-6">
         <button
           type="button"
-          onClick={() => onOpenLab(isPhp ? 'php_runner' : 'crowsfoot')}
+          onClick={() => onOpenLab(track.defaultLab)}
           className="text-left bg-transparent border-0 p-0 cursor-pointer group space-y-1"
         >
           <div className="text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--uii-navy-bright)] transition">
-            {isPhp ? 'Lab PHP & Keamanan →' : 'Lab Eksperimen Database →'}
+            Lab Praktik {track.shortCode} →
           </div>
           <p className="text-xs text-[var(--text-muted)] m-0 leading-relaxed">
-            {isPhp
-              ? 'Coba PHP 8, simulasikan XSS vs htmlspecialchars, SQL Injection vs PDO, hash bcrypt, dan token CSRF.'
-              : 'Simulator Crow’s Foot, penguji dependensi 1NF–3NF, pipeline eksekusi SQL, dan playground 5 dataset.'}
+            Eksperimen langsung tanpa takut salah — semua kode dan simulasi jalan lokal di browser.
           </p>
         </button>
 
@@ -221,10 +206,10 @@ export function Dashboard({
           className="text-left bg-transparent border-0 p-0 cursor-pointer group space-y-1"
         >
           <div className="text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--uii-navy-bright)] transition">
-            Tryout {isPhp ? 'CPMK 4 (20 Soal)' : 'CPMK 3 (25 Soal)'} →
+            Tryout {track.shortCode} ({track.examBank.length} Soal) →
           </div>
           <p className="text-xs text-[var(--text-muted)] m-0 leading-relaxed">
-            Latihan per topik dengan pembahasan langsung atau simulasi ujian berwaktu lengkap dengan rekap skor.
+            Latihan per topik dengan pembahasan langsung atau simulasi ujian berwaktu.
           </p>
         </button>
 
@@ -237,9 +222,7 @@ export function Dashboard({
             Catatan Ringkas H-1 →
           </div>
           <p className="text-xs text-[var(--text-muted)] m-0 leading-relaxed">
-            {isPhp
-              ? 'Rangkuman satu halaman: sintaks PHP 8, form/sesi, checklist OWASP 2025, dan 10 jebakan umum.'
-              : 'Rangkuman satu halaman: Crow’s Foot, 7 aturan pemetaan, 1NF–BCNF, urutan SQL, dan 10 jebakan umum.'}
+            Rangkuman satu halaman padat berisi pola inti &amp; 10 jebakan yang paling sering muncul.
           </p>
         </button>
       </section>
@@ -251,7 +234,7 @@ export function Dashboard({
             onClick={onResetProgress}
             className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 bg-transparent border-0 cursor-pointer"
           >
-            <RotateCcw className="w-3.5 h-3.5" /> Reset seluruh progres lokal
+            <RotateCcw className="w-3.5 h-3.5" /> Reset progres belajar
           </button>
         </div>
       )}

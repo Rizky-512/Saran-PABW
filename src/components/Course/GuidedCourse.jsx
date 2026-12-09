@@ -7,13 +7,12 @@ import {
   ChevronUp,
   ExternalLink,
   List,
+  Maximize2,
+  Minimize2,
   X,
   XCircle,
 } from 'lucide-react';
-import { ALL_LESSONS, MODULES } from '../../data/curriculum';
-import { LESSON_EXERCISES } from '../../data/lessonExercises';
-import { ALL_PHP_LESSONS, PHP_MODULES } from '../../data/phpCurriculum';
-import { PHP_LESSON_EXERCISES } from '../../data/phpExercises';
+import { TRACK_LIST, TRACKS_BY_ID } from '../../data/tracks';
 import {
   CrowsFootLegendCard,
   CrowsFootSvg,
@@ -57,14 +56,14 @@ export function GuidedCourse({
   activeLessonId,
   completedLessons,
   lessonStages = {},
+  zenMode = false,
+  onToggleZenMode,
   onSelectLesson,
   onMarkStage,
   onOpenLab,
 }) {
-  const isPhp = activeTrack === 'cpmk4';
-  const modules = isPhp ? PHP_MODULES : MODULES;
-  const lessons = isPhp ? ALL_PHP_LESSONS : ALL_LESSONS;
-  const exerciseMap = isPhp ? PHP_LESSON_EXERCISES : LESSON_EXERCISES;
+  const track = TRACKS_BY_ID[activeTrack] || TRACK_LIST[0];
+  const { modules, lessons, exercises: exerciseMap } = track;
 
   const foundIdx = lessons.findIndex((l) => l.id === activeLessonId);
   const currentIndex = foundIdx >= 0 ? foundIdx : 0;
@@ -77,7 +76,7 @@ export function GuidedCourse({
   };
 
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [stage, setStage] = useState('theory'); // 'theory' | 'practice' | 'exam'
+  const [stage, setStage] = useState('theory');
   const [cardIdx, setCardIdx] = useState(0);
   const [pickedCheckpoint, setPickedCheckpoint] = useState(null);
   const [showQuickRef, setShowQuickRef] = useState(false);
@@ -97,21 +96,26 @@ export function GuidedCourse({
     setExamCodingPassed(false);
   }, [lesson.id]);
 
-  // Keyboard navigation for calm card-by-card reading
+  // Keyboard navigation for calm card-by-card reading + Z for Zen Focus Mode
   useEffect(() => {
-    if (stage !== 'theory' || drawerOpen) return;
+    if (drawerOpen) return;
     const onKey = (e) => {
       const tag = document.activeElement?.tagName;
-      if (tag === 'TEXTAREA' || tag === 'INPUT') return;
-      if (e.key === 'ArrowRight' && cardIdx < totalCards - 1) {
-        setCardIdx((c) => c + 1);
-      } else if (e.key === 'ArrowLeft' && cardIdx > 0) {
-        setCardIdx((c) => c - 1);
+      if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return;
+      if (stage === 'theory') {
+        if (e.key === 'ArrowRight' && cardIdx < totalCards - 1) {
+          setCardIdx((c) => c + 1);
+        } else if (e.key === 'ArrowLeft' && cardIdx > 0) {
+          setCardIdx((c) => c - 1);
+        }
+      }
+      if (e.key === 'Escape' && zenMode) {
+        onToggleZenMode?.(false);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [stage, drawerOpen, cardIdx, totalCards]);
+  }, [stage, drawerOpen, cardIdx, totalCards, zenMode, onToggleZenMode]);
 
   const cp = lesson.checkpoint;
   const checkpointCorrect = pickedCheckpoint === cp.correctIndex;
@@ -155,25 +159,26 @@ export function GuidedCourse({
   const currentStep = !isCheckCard ? lesson.steps[cardIdx] : null;
   const completedInTrack = lessons.filter((l) => completedLessons.includes(l.id)).length;
 
+  const defaultCodeTitle =
+    activeTrack === 'cpmk4'
+      ? 'Contoh PHP'
+      : activeTrack === 'cpmk3'
+        ? 'Contoh SQL'
+        : activeTrack === 'cpmk1b'
+          ? 'Contoh JavaScript'
+          : 'Contoh HTML / CSS';
+
   return (
     <div className="space-y-6 pb-10">
       {/* Slide-out Chapter Index Drawer */}
       {drawerOpen && (
-        <div
-          className="fixed inset-0 z-50 flex"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Daftar Bab"
-        >
-          <div
-            className="fixed inset-0 bg-black/30"
-            onClick={() => setDrawerOpen(false)}
-          />
+        <div className="fixed inset-0 z-50 flex" role="dialog" aria-modal="true" aria-label="Daftar Bab">
+          <div className="fixed inset-0 bg-black/30" onClick={() => setDrawerOpen(false)} />
           <aside className="relative z-10 w-full max-w-sm bg-[var(--bg-surface)] border-r border-[var(--border-subtle)] h-full overflow-y-auto scroller p-5 space-y-5">
             <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
               <div>
                 <div className="text-sm font-semibold">
-                  Daftar Bab {isPhp ? 'CPMK 4 (PHP)' : 'CPMK 3 (Database)'}
+                  Daftar Bab · {track.shortCode}
                 </div>
                 <div className="text-xs text-[var(--text-muted)]">
                   {completedInTrack} dari {lessons.length} bab selesai
@@ -232,7 +237,7 @@ export function GuidedCourse({
         </div>
       )}
 
-      {/* Minimal Top Context Bar */}
+      {/* Minimal Top Context Bar + Mode Fokus */}
       <div className="max-w-[860px] mx-auto pb-3 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
@@ -272,7 +277,16 @@ export function GuidedCourse({
           })}
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => onToggleZenMode?.(!zenMode)}
+            title={zenMode ? 'Keluar Mode Fokus (Esc)' : 'Mode Fokus: sembunyikan navigasi agar tenang membaca'}
+            className="btn-outline px-2.5 h-8 text-xs inline-flex items-center gap-1"
+          >
+            {zenMode ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+            <span className="hidden sm:inline">{zenMode ? 'Keluar Fokus' : 'Fokus'}</span>
+          </button>
           <button
             type="button"
             disabled={currentIndex === 0}
@@ -306,7 +320,6 @@ export function GuidedCourse({
             </h1>
             <p className="text-sm text-[var(--text-secondary)] m-0">{lesson.oneLine}</p>
 
-            {/* Hairline step indicators */}
             <div className="pt-3 space-y-1.5">
               <div className="flex items-center gap-1.5">
                 {Array.from({ length: totalCards }).map((_, idx) => (
@@ -335,7 +348,6 @@ export function GuidedCourse({
             </div>
           </div>
 
-          {/* Reading Sheet */}
           {!isCheckCard && currentStep && (
             <article className="card-surface p-6 sm:p-8 space-y-5">
               <div className="space-y-2.5">
@@ -382,17 +394,11 @@ export function GuidedCourse({
               )}
 
               {currentStep.table && (
-                <DataTable
-                  headers={currentStep.table.headers}
-                  rows={currentStep.table.rows}
-                />
+                <DataTable headers={currentStep.table.headers} rows={currentStep.table.rows} />
               )}
 
               {currentStep.sql && (
-                <SqlCodeBlock
-                  code={currentStep.sql}
-                  title={currentStep.sqlTitle || (isPhp ? 'Contoh PHP' : 'Contoh SQL')}
-                />
+                <SqlCodeBlock code={currentStep.sql} title={currentStep.sqlTitle || defaultCodeTitle} />
               )}
 
               {currentStep.takeaway && (
@@ -424,7 +430,6 @@ export function GuidedCourse({
             </article>
           )}
 
-          {/* Final Card: Cek Pemahaman + References */}
           {isCheckCard && (
             <div className="card-surface p-6 sm:p-8 space-y-5">
               <div className="space-y-1.5">
@@ -491,9 +496,7 @@ export function GuidedCourse({
 
               {lesson.references?.length > 0 && (
                 <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2">
-                  <div className="text-xs text-[var(--text-muted)]">
-                    Bacaan lanjutan (opsional):
-                  </div>
+                  <div className="text-xs text-[var(--text-muted)]">Bacaan lanjutan (opsional):</div>
                   <div className="flex flex-wrap gap-x-4 gap-y-1.5">
                     {lesson.references.map((ref) => (
                       <a
@@ -551,9 +554,7 @@ export function GuidedCourse({
               </div>
               <div className="flex items-center gap-2">
                 {stageState.practice && (
-                  <span className="font-mono text-xs text-[var(--success-text)]">
-                    ✓ lulus
-                  </span>
+                  <span className="font-mono text-xs text-[var(--success-text)]">✓ lulus</span>
                 )}
                 <button
                   type="button"
@@ -643,7 +644,6 @@ export function GuidedCourse({
             </div>
           </div>
 
-          {/* Part A */}
           <div className="card-surface p-5 sm:p-6 space-y-5">
             <h3 className="text-xs font-mono uppercase tracking-wide m-0 text-[var(--text-muted)]">
               Bagian A — Pertanyaan Pemahaman ({conceptCorrectCount}/{conceptQs.length} benar)
@@ -698,7 +698,6 @@ export function GuidedCourse({
             </div>
           </div>
 
-          {/* Part B */}
           <div className="card-surface p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
               <div>
@@ -738,7 +737,7 @@ export function GuidedCourse({
               </button>
             ) : (
               <span className="text-xs sm:text-sm font-medium text-[var(--success-text)]">
-                Seluruh bab {isPhp ? 'CPMK 4 (P23–P24)' : 'CPMK 3 (P19–P21)'} selesai — siap lanjut ke Tryout.
+                Seluruh bab {track.shortCode} selesai — siap lanjut ke Tryout.
               </span>
             )}
           </div>

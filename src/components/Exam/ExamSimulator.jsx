@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Clock, Play, RotateCcw, XCircle } from 'lucide-react';
-import { EXAM_BANK, EXAM_TOPICS } from '../../data/examBank';
-import { PHP_EXAM_BANK, PHP_EXAM_TOPICS } from '../../data/phpExamBank';
+import { TRACK_LIST, TRACKS_BY_ID } from '../../data/tracks';
 import { CrowsFootSvg, DataTable, SqlCodeBlock } from '../Course/VisualBlocks';
 
 function formatTime(sec) {
@@ -11,10 +10,8 @@ function formatTime(sec) {
 }
 
 export function ExamSimulator({ activeTrack, onSelectTrack, examHistory = [], onRecordResult }) {
-  const isPhp = activeTrack === 'cpmk4';
-  const bank = isPhp ? PHP_EXAM_BANK : EXAM_BANK;
-  const topics = isPhp ? PHP_EXAM_TOPICS : EXAM_TOPICS;
-  const timedMinutes = isPhp ? 20 : 25;
+  const track = TRACKS_BY_ID[activeTrack] || TRACK_LIST[0];
+  const { examBank: bank, examTopics: topics, timedMinutes } = track;
 
   const [phase, setPhase] = useState('setup');
   const [mode, setMode] = useState('practice');
@@ -24,7 +21,6 @@ export function ExamSimulator({ activeTrack, onSelectTrack, examHistory = [], on
   const [answers, setAnswers] = useState({});
   const [secondsLeft, setSecondsLeft] = useState(timedMinutes * 60);
 
-  // Reset to setup when switching track
   useEffect(() => {
     setPhase('setup');
     setTopicFilter('all');
@@ -96,38 +92,31 @@ export function ExamSimulator({ activeTrack, onSelectTrack, examHistory = [], on
         <div className="pb-4 border-b border-[var(--border-subtle)] flex flex-wrap items-baseline justify-between gap-3">
           <div>
             <h1 className="font-serif-editorial text-2xl sm:text-[26px] font-semibold m-0">
-              {isPhp ? 'Tryout CPMK 4 — PHP Modern & Keamanan' : 'Tryout CPMK 3 — Database & SQL'}
+              Tryout {track.shortCode} — {track.name}
             </h1>
             <p className="text-xs sm:text-sm text-[var(--text-muted)] m-0 mt-1">
-              {isPhp
-                ? `${bank.length} soal mencakup P23 (sintaks, PHP 8, .env) dan P24 (Form, Sesi, Password Hash, OWASP 2025, CSRF, SQLi).`
-                : `${bank.length} soal mencakup P19 (Crow’s Foot), P20 (Normalisasi & Pemetaan DDL), dan P21 (SQL dua arah).`}
+              {bank.length} soal latihan &amp; simulasi ujian berbasis materi kuliah PABW ({track.tabCode}).
             </p>
           </div>
-          <div className="flex items-center gap-2 text-xs font-mono">
-            <button
-              type="button"
-              onClick={() => onSelectTrack('cpmk3')}
-              className={`px-2.5 py-1 rounded border cursor-pointer ${
-                !isPhp ? 'bg-[var(--uii-navy)] text-white border-[var(--uii-navy)]' : 'btn-outline'
-              }`}
-            >
-              CPMK 3 ({EXAM_BANK.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => onSelectTrack('cpmk4')}
-              className={`px-2.5 py-1 rounded border cursor-pointer ${
-                isPhp ? 'bg-[var(--uii-navy)] text-white border-[var(--uii-navy)]' : 'btn-outline'
-              }`}
-            >
-              CPMK 4 ({PHP_EXAM_BANK.length})
-            </button>
+          <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono">
+            {TRACK_LIST.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => onSelectTrack(t.id)}
+                className={`px-2.5 py-1 rounded border cursor-pointer ${
+                  activeTrack === t.id
+                    ? 'bg-[var(--uii-navy)] text-white border-[var(--uii-navy)]'
+                    : 'btn-outline'
+                }`}
+              >
+                {t.shortCode} ({t.examBank.length})
+              </button>
+            ))}
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {/* Mode 1: Practice by Topic */}
           <div className="card-surface p-5 space-y-4 flex flex-col justify-between">
             <div className="space-y-3">
               <div>
@@ -179,7 +168,6 @@ export function ExamSimulator({ activeTrack, onSelectTrack, examHistory = [], on
             </button>
           </div>
 
-          {/* Mode 2: Full Timed Tryout */}
           <div className="card-surface p-5 space-y-4 flex flex-col justify-between">
             <div className="space-y-2.5">
               <div>
@@ -204,15 +192,10 @@ export function ExamSimulator({ activeTrack, onSelectTrack, examHistory = [], on
 
         {examHistory.length > 0 && (
           <div className="space-y-2.5 pt-2">
-            <div className="text-xs font-mono text-[var(--text-muted)] uppercase">
-              Riwayat Terakhir
-            </div>
+            <div className="text-xs font-mono text-[var(--text-muted)] uppercase">Riwayat Terakhir</div>
             <div className="card-surface divide-y divide-[var(--border-subtle)]">
               {examHistory.slice(0, 6).map((h, i) => (
-                <div
-                  key={i}
-                  className="px-4 py-2.5 flex items-center justify-between text-xs"
-                >
+                <div key={i} className="px-4 py-2.5 flex items-center justify-between text-xs">
                   <div className="flex items-center gap-3">
                     <span className="font-mono text-[11px] text-[var(--text-muted)]">
                       {(h.track || 'cpmk3').toUpperCase()}
@@ -244,6 +227,7 @@ export function ExamSimulator({ activeTrack, onSelectTrack, examHistory = [], on
     const picked = answers[q.id];
     const answeredCount = Object.keys(answers).length;
     const showImmediate = mode === 'practice' && picked !== undefined;
+    const codeLabel = activeTrack === 'cpmk4' ? 'PHP' : activeTrack === 'cpmk1b' ? 'JavaScript' : 'Kode';
 
     return (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -254,9 +238,7 @@ export function ExamSimulator({ activeTrack, onSelectTrack, examHistory = [], on
                 Soal {currentIdx + 1}/{questions.length}
               </span>
               <span className="text-[var(--text-muted)]">·</span>
-              <span className="text-[var(--text-secondary)] font-sans">
-                {topics[q.topic]?.label}
-              </span>
+              <span className="text-[var(--text-secondary)] font-sans">{topics[q.topic]?.label}</span>
               <span className="text-[var(--text-muted)]">({q.difficulty})</span>
             </div>
             {mode === 'timed' && (
@@ -273,12 +255,9 @@ export function ExamSimulator({ activeTrack, onSelectTrack, examHistory = [], on
             </div>
           )}
 
-          {q.tablePreview && (
-            <DataTable headers={q.tablePreview.headers} rows={q.tablePreview.rows} />
-          )}
-
+          {q.tablePreview && <DataTable headers={q.tablePreview.headers} rows={q.tablePreview.rows} />}
           {q.sql && <SqlCodeBlock title="SQL" code={q.sql} />}
-          {q.code && <SqlCodeBlock title="PHP" code={q.code} />}
+          {q.code && <SqlCodeBlock title={codeLabel} code={q.code} />}
 
           <p className="text-sm sm:text-[15px] font-medium leading-relaxed m-0">{q.question}</p>
 
@@ -286,12 +265,10 @@ export function ExamSimulator({ activeTrack, onSelectTrack, examHistory = [], on
             {q.options.map((opt, idx) => {
               const selected = picked === idx;
               const isCorrect = idx === q.correctIndex;
-              let cls =
-                'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]';
+              let cls = 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]';
               if (showImmediate) {
                 if (isCorrect) {
-                  cls =
-                    'bg-[var(--success-bg)] border-[var(--success-border)] text-[var(--success-text)] font-medium';
+                  cls = 'bg-[var(--success-bg)] border-[var(--success-border)] text-[var(--success-text)] font-medium';
                 } else if (selected) {
                   cls = 'bg-[var(--danger-bg)] border-[var(--danger-border)] text-[var(--danger-text)]';
                 }
@@ -306,9 +283,7 @@ export function ExamSimulator({ activeTrack, onSelectTrack, examHistory = [], on
                   onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: idx }))}
                   className={`w-full text-left p-3.5 rounded-md border text-xs sm:text-sm cursor-pointer transition ${cls}`}
                 >
-                  <span className="font-mono font-semibold mr-2">
-                    {String.fromCharCode(65 + idx)}.
-                  </span>
+                  <span className="font-mono font-semibold mr-2">{String.fromCharCode(65 + idx)}.</span>
                   {opt}
                 </button>
               );
@@ -343,11 +318,7 @@ export function ExamSimulator({ activeTrack, onSelectTrack, examHistory = [], on
                   Berikutnya →
                 </button>
               ) : (
-                <button
-                  type="button"
-                  onClick={finishExam}
-                  className="btn-primary px-4 py-2 text-xs"
-                >
+                <button type="button" onClick={finishExam} className="btn-primary px-4 py-2 text-xs">
                   Selesai &amp; Lihat Skor
                 </button>
               )}
@@ -389,11 +360,7 @@ export function ExamSimulator({ activeTrack, onSelectTrack, examHistory = [], on
               );
             })}
           </div>
-          <button
-            type="button"
-            onClick={finishExam}
-            className="btn-primary w-full py-2 text-xs"
-          >
+          <button type="button" onClick={finishExam} className="btn-primary w-full py-2 text-xs">
             Kumpulkan Sekarang
           </button>
         </div>
@@ -401,7 +368,6 @@ export function ExamSimulator({ activeTrack, onSelectTrack, examHistory = [], on
     );
   }
 
-  // RESULT PHASE
   let totalCorrect = 0;
   const byTopic = {};
   questions.forEach((q) => {
@@ -419,9 +385,7 @@ export function ExamSimulator({ activeTrack, onSelectTrack, examHistory = [], on
       <div className="card-surface p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[var(--border-subtle)]">
           <div>
-            <div className="font-mono text-xs text-[var(--text-muted)]">
-              Hasil {isPhp ? 'CPMK 4' : 'CPMK 3'}
-            </div>
+            <div className="font-mono text-xs text-[var(--text-muted)]">Hasil {track.shortCode}</div>
             <h2 className="font-serif-editorial text-2xl font-semibold m-0 mt-0.5">
               Skor {score}% ({totalCorrect} dari {questions.length} benar)
             </h2>
@@ -476,9 +440,7 @@ export function ExamSimulator({ activeTrack, onSelectTrack, examHistory = [], on
               <div key={q.id} className="p-4 space-y-1.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="text-sm font-medium">
-                    <span className="font-mono text-xs text-[var(--text-muted)] mr-1.5">
-                      #{idx + 1}
-                    </span>
+                    <span className="font-mono text-xs text-[var(--text-muted)] mr-1.5">#{idx + 1}</span>
                     {q.question}
                   </div>
                   {ok ? (

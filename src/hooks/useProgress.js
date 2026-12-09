@@ -9,6 +9,14 @@ const DEFAULT_PROGRESS = {
   completedLabs: [],
   examHistory: [],
   topicStats: {
+    web_http: { correct: 0, total: 0 },
+    html_a11y: { correct: 0, total: 0 },
+    css_tokens: { correct: 0, total: 0 },
+    layout_responsive: { correct: 0, total: 0 },
+    js_modern: { correct: 0, total: 0 },
+    dom_events: { correct: 0, total: 0 },
+    async_json: { correct: 0, total: 0 },
+    modules_spa: { correct: 0, total: 0 },
     erd: { correct: 0, total: 0 },
     normalization: { correct: 0, total: 0 },
     mapping_ddl: { correct: 0, total: 0 },
@@ -21,6 +29,8 @@ const DEFAULT_PROGRESS = {
   },
   lastLessonId: 'p19-1',
   lastLessonByTrack: {
+    cpmk1a: 'p2-1',
+    cpmk1b: 'p8-1',
     cpmk3: 'p19-1',
     cpmk4: 'p23-1',
   },
