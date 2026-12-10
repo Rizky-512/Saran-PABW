@@ -205,7 +205,8 @@ function tokenizePhp(rawCode) {
             if (next === 'n') val += '\n';
             else if (next === 't') val += '\t';
             else if (next === 'r') val += '\r';
-            else val += next;
+            else if (next === '"' || next === '\\' || next === '$') val += next;
+            else val += '\\' + next;
           } else {
             val += next === "'" || next === '\\' ? next : '\\' + next;
           }
@@ -350,6 +351,7 @@ function createRunner(tokens, initialEnv = {}) {
     exited: false,
     sessionRegenerated: false,
     sessionStarted: false,
+    errorLogs: [],
   };
 
   const globals = {
@@ -388,11 +390,19 @@ function createRunner(tokens, initialEnv = {}) {
   }
 
   function interpolateDoubleString(str, scope) {
-    return str.replace(/\{\$([A-Za-z_][A-Za-z0-9_]*)\}|\$([A-Za-z_][A-Za-z0-9_]*)/g, (_, b1, b2) => {
-      const name = b1 || b2;
-      const val = name in scope ? scope[name] : globals[name];
-      return phpToString(val);
-    });
+    return str.replace(
+      /\{\$([A-Za-z_][A-Za-z0-9_]*)\s*\[\s*['"]([^'"]+)['"]\s*\]\}|\{\$([A-Za-z_][A-Za-z0-9_]*)\}|\$([A-Za-z_][A-Za-z0-9_]*)/g,
+      (_, arrName, arrKey, b1, b2) => {
+        if (arrName && arrKey !== undefined) {
+          const obj = arrName in scope ? scope[arrName] : globals[arrName];
+          const val = obj && typeof obj === 'object' && arrKey in obj ? obj[arrKey] : null;
+          return phpToString(val);
+        }
+        const name = b1 || b2;
+        const val = name in scope ? scope[name] : globals[name];
+        return phpToString(val);
+      }
+    );
   }
 
   function getVar(name, scope) {
@@ -1347,6 +1357,18 @@ function createRunner(tokens, initialEnv = {}) {
       case 'http_response_code':
         if (args[0] !== undefined) meta.statusCode = Number(args[0]);
         return meta.statusCode;
+      case 'error_log':
+        meta.errorLogs.push(phpToString(args[0] || ''));
+        return true;
+      case 'preg_match': {
+        const rawPat = phpToString(args[0] || '');
+        const subj = phpToString(args[1] || '');
+        const m = rawPat.match(/^\/(.+)\/([imsux]*)$/);
+        if (!m) return 0;
+        const jsFlags = m[2].replace(/[^ims]/g, '');
+        const re = new RegExp(m[1], jsFlags);
+        return re.test(subj) ? 1 : 0;
+      }
       case 'date': {
         const fmt = phpToString(args[0] || 'Y-m-d');
         const d = new Date();

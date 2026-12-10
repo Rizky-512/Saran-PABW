@@ -685,16 +685,411 @@ $rows = $st->fetchAll();`,
       },
     ],
   },
+
+  {
+    id: 'p25',
+    code: 'Bagian 3 · P25',
+    title: 'Koneksi PHP–MySQL (PDO) & CRUD',
+    subtitle: 'Menyambung PHP ke MySQL lewat PDO & .env, CRUD lengkap dengan prepared statement, hingga pemisahan lapisan ringan',
+    recommendedLab: 'pdo_crud',
+    lessons: [
+      {
+        id: 'p25-1',
+        title: 'MySQLi vs PDO, Skema kampus, .env & Koneksi db.php',
+        duration: '5 menit',
+        oneLine: 'PDO adalah jembatan universal PHP ke database; kredensial selalu dari .env dan koneksi dibungkus try/catch agar galat mentah tidak bocor.',
+        cp: 'Membandingkan MySQLi vs PDO, membaca skema tabel mahasiswa (setup.sql), mengatur .env, dan menulis db.php yang aman.',
+        recommendedLab: 'pdo_crud',
+        references: [
+          { label: 'PHP Manual — PDO (PHP Data Objects)', url: 'https://www.php.net/manual/en/book.pdo.php' },
+          { label: 'W3Schools — PHP Connect to MySQL (MySQLi vs PDO)', url: 'https://www.w3schools.com/php/php_mysql_connect.asp' },
+        ],
+        steps: [
+          {
+            tag: 'Mulai dari 0',
+            heading: 'Kenapa Kita Memilih PDO, Bukan MySQLi?',
+            story:
+              'Di P24, data dari form hanya hidup sesaat di memori/sesi. Di P25, kita menyimpannya secara permanen di MySQL. PHP menyediakan dua ekstensi: MySQLi dan PDO (PHP Data Objects). Keduanya mendukung prepared statement, tetapi RPS dan Ujian CPMK 4 memakai PDO karena jauh lebih bersih dan siap pindah database.',
+            table: {
+              headers: ['Aspek', 'MySQLi (MySQL Improved)', 'PDO (PHP Data Objects)'],
+              rows: [
+                ['Basis data yang didukung', 'Hanya MySQL', '12 sistem basis data berbeda (MySQL, PostgreSQL, SQLite, dll.)'],
+                ['Gaya penulisan', 'Berorientasi objek & prosedural', 'Berorientasi objek (konsisten)'],
+                ['Prepared statement', 'Didukung', 'Didukung (placeholder ? maupun bernama :nama)'],
+                ['Bila pindah basis data', 'Kode & query harus ditulis ulang', 'Cukup ganti DSN (connection string) & sebagian query'],
+                ['Penanganan galat', 'connect_error / periksa manual', 'Exception modern: try { } catch (PDOException $e) { }'],
+              ],
+            },
+            takeaway:
+              'Ingat kata kuncinya: PDO = 12 database, murni OOP, mendukung named placeholder (:nama), dan error ditangani rapi dengan try/catch.',
+          },
+          {
+            tag: 'Skema & .env',
+            heading: 'Menyiapkan Tabel mahasiswa & Kredensial di .env',
+            story:
+              'Skema tabel dari CPMK 3 (P19–P21) sekarang benar-benar dipakai PHP. Tabel mahasiswa di database kampus memiliki kolom id (PRIMARY KEY + AUTO_INCREMENT) dan reg_date (DEFAULT CURRENT_TIMESTAMP) yang diisi otomatis oleh MySQL — jadi form cukup mengirim nama, nim, dan email.',
+            sqlTitle: 'setup.sql & .env (XAMPP/Laragon vs MAMP)',
+            sql: `-- setup.sql (impor sekali lewat phpMyAdmin)
+CREATE DATABASE IF NOT EXISTS kampus CHARACTER SET utf8mb4;
+USE kampus;
+CREATE TABLE mahasiswa (
+  id       INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  nama     VARCHAR(50) NOT NULL,
+  nim      VARCHAR(10) NOT NULL,
+  email    VARCHAR(50),
+  reg_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+# .env (JANGAN masuk Git & JANGAN bisa dibuka dari browser!)
+APP_ENV=development
+DB_HOST=127.0.0.1
+DB_PORT=3306          # XAMPP/Laragon: 3306 (DB_PASS kosong) | MAMP: 8889 (DB_PASS=root)
+DB_NAME=kampus
+DB_USER=root
+DB_PASS=`,
+            callout: {
+              type: 'warning',
+              title: 'Aturan Emas .env dari P23 tetap berlaku!',
+              text: 'Jangan pernah menulis password database langsung di db.php, jangan commit .env ke Git, dan jangan pernah mencetak DB_PASS ke halaman HTML.',
+            },
+          },
+          {
+            tag: 'Anatomi db.php',
+            heading: 'Satu Berkas Koneksi PDO yang Aman & Dipakai Ulang',
+            story:
+              'Kita cukup membuat satu file db.php lalu memanggilnya lewat require __DIR__ . "/db.php"; di halaman lain. Perhatikan 4 komponen wajibnya: string DSN lengkap dengan charset=utf8mb4, mode ERRMODE_EXCEPTION, mode FETCH_ASSOC, dan blok try/catch yang membedakan tampilan development vs produksi.',
+            sqlTitle: 'db.php — Koneksi PDO Aman',
+            sql: `<?php
+declare(strict_types=1);
+require __DIR__ . "/config.php";
+
+$dsn = "mysql:host={$env['DB_HOST']};port={$env['DB_PORT']};"
+     . "dbname={$env['DB_NAME']};charset=utf8mb4";
+
+try {
+  $pdo = new PDO($dsn, $env["DB_USER"], $env["DB_PASS"], [
+    PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+  ]);
+} catch (PDOException $e) {
+  error_log($e->getMessage()); // catat detail ke log server
+  exit($env["APP_ENV"] === "development"
+    ? "Koneksi gagal: " . htmlspecialchars($e->getMessage())
+    : "Koneksi gagal.");       // produksi: pesan umum saja!
+}`,
+            highlights: [
+              'ERRMODE_EXCEPTION: tiap galat SQL dilempar sebagai PDOException agar langsung ditangkap blok catch.',
+              'FETCH_ASSOC: hasil query langsung berbentuk array asosiatif bernama kolom ($m["nama"]), bukan duplikat indeks angka.',
+              'Menutup koneksi secara manual bila perlu cukup menulis $pdo = null;.',
+            ],
+          },
+        ],
+        checkpoint: {
+          question:
+            'Saat APP_ENV bernilai "production" dan koneksi MySQL gagal, mengapa db.php hanya menampilkan "Koneksi gagal." lalu memanggil error_log($e->getMessage())?',
+          options: [
+            'Karena PHP melarang pemakaian htmlspecialchars() di mode produksi',
+            'Agar detail sensitif (nama host, user, struktur DB) tidak bocor ke pengguna, sementara developer tetap bisa menyelidiki penyebabnya di log server',
+            'Supaya PDO otomatis mencoba ulang koneksi 3 kali',
+            'Karena PDOException tidak memiliki method getMessage() di produksi',
+          ],
+          correctIndex: 1,
+          explanation:
+            'Menampilkan pesan galat mentah ke layar (OWASP A10) membocorkan informasi infrastruktur server. Di produksi, tampilkan pesan umum dan simpan detailnya di error_log().',
+        },
+      },
+
+      {
+        id: 'p25-2',
+        title: 'INSERT dengan Prepared Statement & Pola Post-Redirect-Get (PRG)',
+        duration: '5 menit',
+        oneLine: 'Kirim template SQL dulu lewat prepare(), baru kirim data terpisah di execute(); setelah INSERT wajib redirect + exit (PRG).',
+        cp: 'Menerapkan INSERT dengan PDO prepared statement (named placeholder), lastInsertId(), validasi + CSRF, dan pola Post-Redirect-Get.',
+        recommendedLab: 'pdo_crud',
+        references: [
+          { label: 'W3Schools — PHP MySQL Prepared Statements', url: 'https://www.w3schools.com/php/php_mysql_prepared_statements.asp' },
+          { label: 'OWASP — SQL Injection Prevention Cheat Sheet', url: 'https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html' },
+        ],
+        steps: [
+          {
+            tag: 'Kenapa Prepared Statement?',
+            heading: 'Template SQL & Data Dikirim di Dua Jalur Terpisah',
+            story:
+              'Jika kita merangkai input ke string SQL ("... WHERE nama LIKE \'%$q%\'"), masukan \' OR 1=1 -- akan dianggap bagian dari perintah SQL. Dengan prepared statement, MySQL mem-parsing template SQL terlebih dahulu dengan placeholder kosong, lalu data dari execute([...]) masuk belakangan murni sebagai NILAI — mustahil mengubah struktur query.',
+            table: {
+              headers: ['Gaya Placeholder', 'Contoh prepare() & execute()', 'Catatan'],
+              rows: [
+                ['Tanda tanya (?)', 'VALUES (?, ?, ?) → execute([$nama, $nim, $email])', 'Urutan array harus persis sama dengan urutan ?'],
+                ['Bernama (:nama)', 'VALUES (:nama, :nim, :email) → execute([":nama" => $nama, ...])', 'Dipakai di P25: lebih mudah dibaca & urutan array bebas!'],
+              ],
+            },
+            callout: {
+              type: 'tip',
+              title: 'Prepared statement BUKAN pengganti validasi!',
+              text: 'Prepared statement menutup SQL Injection, tetapi format NIM (8 digit angka), e-mail valid, dan kolom wajib isi tetap harus dicek lewat validasi_mhs().',
+            },
+          },
+          {
+            tag: 'Tiga Langkah INSERT',
+            heading: 'Fungsi mhs_tambah() di mahasiswa_repo.php',
+            story:
+              'Semua query SQL kita kumpulkan di satu file khusus bernama mahasiswa_repo.php. Untuk menambah mahasiswa baru, polanya selalu tiga langkah pendek: prepare() → execute() → lastInsertId().',
+            sqlTitle: 'mahasiswa_repo.php — Fungsi mhs_tambah()',
+            sql: `<?php
+function mhs_tambah(PDO $pdo, string $nama, string $nim, string $email): int
+{
+  // 1. Kirim template SQL dengan placeholder bernama
+  $st = $pdo->prepare(
+    "INSERT INTO mahasiswa (nama, nim, email) VALUES (:nama, :nim, :email)"
+  );
+  // 2. Kirim data terpisah dan jalankan
+  $st->execute([":nama" => $nama, ":nim" => $nim, ":email" => $email]);
+  // 3. Ambil ID AUTO_INCREMENT yang baru dibuat MySQL
+  return (int) $pdo->lastInsertId();
+}`,
+            takeaway:
+              'Perhatikan tipe balik `: int` dan casting `(int) $pdo->lastInsertId()` — karena lastInsertId() bawaan PDO mengembalikan string angka.',
+          },
+          {
+            tag: 'Pola PRG (Post-Redirect-Get)',
+            heading: 'Alur Aman tambah.php: CSRF → trim → Validasi → INSERT → Redirect',
+            story:
+              'Pernah melihat pop-up "Confirm Form Resubmission" lalu data tersimpan ganda saat tekan Refresh (F5)? Itu terjadi jika halaman POST langsung merender HTML. Solusinya adalah pola Post-Redirect-Get (PRG): begitu INSERT sukses, kirim header("Location: index.php?status=tersimpan"); lalu WAJIB exit;.',
+            sqlTitle: 'tambah.php (cuplikan pemroses POST)',
+            sql: `<?php
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+  if (!csrf_valid($_POST["csrf"] ?? null)) {
+    http_response_code(403);
+    exit("Token CSRF tidak valid.");
+  }
+  foreach ($nilai as $k => $_) {
+    $nilai[$k] = trim($_POST[$k] ?? "");
+  }
+  $errors = validasi_mhs($nilai["nama"], $nilai["nim"], $nilai["email"]);
+  if ($errors === []) {
+    mhs_tambah($pdo, $nilai["nama"], $nilai["nim"], $nilai["email"]);
+    header("Location: index.php?status=tersimpan");
+    exit; // WAJIB agar eksekusi berhenti & refresh tidak kirim ulang!
+  }
+}`,
+            takeaway:
+              'Dengan PRG, browser berpindah ke GET index.php?status=tersimpan (memunculkan kotak hijau "Data berhasil disimpan!"). Menekan F5 hanya memuat ulang daftar, tidak menambah baris baru.',
+          },
+        ],
+        checkpoint: {
+          question:
+            'Mengapa setelah mhs_tambah() berhasil kita memakai pola Post-Redirect-Get (`header("Location: index.php?status=tersimpan"); exit;`)?',
+          options: [
+            'Karena MySQL tidak akan menyimpan data sebelum ada header Location',
+            'Agar ketika pengguna menekan Refresh (F5), browser hanya memuat ulang GET index.php dan tidak mengirim ulang form POST dua kali',
+            'Supaya password database ikut terkirim di parameter URL',
+            'Untuk menggantikan peran token CSRF',
+          ],
+          correctIndex: 1,
+          explanation:
+            'Pola PRG mengubah permintaan terakhir di riwayat browser dari POST menjadi GET, mencegah duplikasi data saat halaman di-refresh.',
+        },
+      },
+
+      {
+        id: 'p25-3',
+        title: 'SELECT (Daftar & Satu Baris) dan UPDATE Lewat Form Edit',
+        duration: '5 menit',
+        oneLine: 'Tampilkan data pakai fetchAll() + e(); ubah data dengan pola ambil-isi-kirim-simpan dan JANGAN PERNAH lupa klausa WHERE id = :id.',
+        cp: 'Mengambil semua baris (fetchAll), mengambil 1 baris (fetch ?: null + 404), dan menjalankan UPDATE aman dengan input hidden & WHERE.',
+        recommendedLab: 'pdo_crud',
+        references: [
+          { label: 'W3Schools — PHP MySQL Select Data', url: 'https://www.w3schools.com/php/php_mysql_select.asp' },
+          { label: 'W3Schools — PHP MySQL Update Data', url: 'https://www.w3schools.com/php/php_mysql_update.asp' },
+        ],
+        steps: [
+          {
+            tag: 'READ: Daftar & 1 Baris',
+            heading: 'mhs_semua() untuk Tabel, mhs_cari() untuk Form Edit',
+            story:
+              'Jika query tidak memuat input pengguna (seperti SELECT seluruh mahasiswa), kita boleh memakai $pdo->query(...)->fetchAll(). Namun begitu ada parameter dari luar (seperti WHERE id = :id), WAJIB pakai prepare() + execute() dan cek hasil fetch() — karena PDO mengembalikan false bila ID tidak ada.',
+            sqlTitle: 'mahasiswa_repo.php (mhs_semua & mhs_cari) + guard 404',
+            sql: `<?php
+function mhs_semua(PDO $pdo): array
+{
+  return $pdo->query("SELECT id, nama, nim, email FROM mahasiswa ORDER BY id")->fetchAll();
+}
+
+function mhs_cari(PDO $pdo, int $id): ?array
+{
+  $st = $pdo->prepare("SELECT id, nama, nim, email FROM mahasiswa WHERE id = :id");
+  $st->execute([":id" => $id]);
+  return $st->fetch() ?: null; // ubah false menjadi null agar rapi
+}
+
+// Di edit.php — selalu cek apakah barisnya benar-benar ada!
+$id  = (int) ($_GET["id"] ?? $_POST["id"] ?? 0);
+$mhs = mhs_cari($pdo, $id);
+if ($mhs === null) {
+  http_response_code(404);
+  exit("Data tidak ditemukan.");
+}`,
+            callout: {
+              type: 'warning',
+              title: 'Data dari database pun tetap wajib di-escape dengan e()!',
+              text: 'Saat menampilkan ke HTML (`<td><?= e($m["nama"]) ?></td>`) atau mengisi form edit (`value="<?= e($nilai["nama"]) ?>"`), selalu lewatkan ke e() / htmlspecialchars() untuk menutup celah Stored XSS.',
+            },
+          },
+          {
+            tag: 'Alur 5 Langkah UPDATE',
+            heading: 'Pola Ambil–Isi–Kirim–Simpan (2 Permintaan HTTP)',
+            story:
+              'Mengubah data selalu melibatkan dua permintaan terpisah: permintaan pertama (GET) untuk membuka form yang sudah terisi data lama, dan permintaan kedua (POST) untuk menyimpan perubahan ke MySQL.',
+            table: {
+              headers: ['Tahap', 'HTTP', 'Apa yang Terjadi'],
+              rows: [
+                ['1. Klik Edit', 'GET', 'Pengguna klik tautan edit.php?id=2'],
+                ['2. Ambil data', 'Server', 'mhs_cari($pdo, 2) mengambil baris lama (404 jika tidak ada)'],
+                ['3. Form terisi', 'HTML', 'value="<?= e(...) ?>" diisi data lama + <input type="hidden" name="id"> + token CSRF'],
+                ['4. Kirim', 'POST', 'Form dikirim ke edit.php membawa id, token CSRF, dan isian baru'],
+                ['5. UPDATE', 'SQL', 'Validasi lulus → mhs_ubah() dengan WHERE id = :id → redirect ?status=diubah'],
+              ],
+            },
+            takeaway:
+              'Browser tidak otomatis ingat ID baris mana yang sedang diedit saat POST dikirim — itulah fungsi <input type="hidden" name="id" value="<?= (int) $id ?>">.',
+          },
+          {
+            tag: 'Fungsi mhs_ubah()',
+            heading: 'UPDATE dengan Prepared Statement — Awas Lupa WHERE!',
+            story:
+              'Di mhs_ubah(), kita punya 3 placeholder untuk kolom yang diubah (:nama, :nim, :email) ditambah 1 placeholder wajib untuk pembatas baris (:id). Karena memakai placeholder bernama, urutan kunci di array execute() tidak berpengaruh.',
+            sqlTitle: 'mahasiswa_repo.php — Fungsi mhs_ubah()',
+            sql: `<?php
+function mhs_ubah(PDO $pdo, int $id, string $nama, string $nim, string $email): void
+{
+  $st = $pdo->prepare(
+    "UPDATE mahasiswa SET nama = :nama, nim = :nim, email = :email WHERE id = :id"
+  );
+  $st->execute([
+    ":nama"  => $nama,
+    ":nim"   => $nim,
+    ":email" => $email,
+    ":id"    => $id,
+  ]);
+}`,
+            callout: {
+              type: 'warning',
+              title: 'Kesalahan paling fatal di ujian & praktikum: lupa WHERE!',
+              text: 'Menulis UPDATE mahasiswa SET nama = :nama tanpa WHERE id = :id akan menimpa nama SELURUH mahasiswa di tabel sekaligus!',
+            },
+          },
+        ],
+        checkpoint: {
+          question:
+            'Saat membuka edit.php?id=999 yang tidak ada di database, respons apa yang seharusnya diberikan kode PHP kita?',
+          options: [
+            'Tetap menampilkan form kosong lalu menjalankan INSERT',
+            'Mengembalikan status HTTP 404 (`http_response_code(404)`) dan pesan rapi "Data tidak ditemukan." lalu `exit`',
+            'Membiarkan error PHP "Trying to access array offset on false" tampil ke layar',
+            'Menghapus baris pertama di tabel mahasiswa',
+          ],
+          correctIndex: 1,
+          explanation:
+            'mhs_cari() mengubah hasil `false` dari fetch() menjadi `null`. Jika `$mhs === null`, server wajib mengirim HTTP 404 + pesan rapi lalu exit.',
+        },
+      },
+
+      {
+        id: 'p25-4',
+        title: 'DELETE yang Aman, Pemisahan Lapisan Ringan & 7 Cek Keamanan CRUD',
+        duration: '6 menit',
+        oneLine: 'DELETE wajib lewat POST bertoken + WHERE + rowCount(); pusatkan semua SQL di satu file repo agar aplikasi mudah dirawat dan siap untuk REST API.',
+        cp: 'Membangun DELETE aman, menata 3 lapisan ringan (Koneksi, Akses Data, Halaman), dan mengaudit 7 cek keamanan CRUD + skema proyek tim.',
+        recommendedLab: 'pdo_crud',
+        references: [
+          { label: 'W3Schools — PHP MySQL Delete Data', url: 'https://www.w3schools.com/php/php_mysql_delete.asp' },
+          { label: 'OWASP Top 10:2025', url: 'https://owasp.org/Top10/2025/' },
+        ],
+        steps: [
+          {
+            tag: 'DELETE yang Aman',
+            heading: 'Tiga Aturan Wajib Hapus Data: POST + CSRF, WHERE, dan rowCount()',
+            story:
+              'Jangan pernah membuat tombol hapus memakai tautan biasa `<a href="hapus.php?id=3">`! Permintaan GET tampak di URL, bisa di-bookmark, dipicu crawler, atau dieksploitasi lewat serangan CSRF dari situs lain. Hapus HARUS memakai `<form method="post">` berisi input hidden id dan token CSRF.',
+            sqlTitle: 'mahasiswa_repo.php (mhs_hapus) & hapus.php',
+            sql: `<?php
+// Di mahasiswa_repo.php
+function mhs_hapus(PDO $pdo, int $id): int
+{
+  $st = $pdo->prepare("DELETE FROM mahasiswa WHERE id = :id");
+  $st->execute([":id" => $id]);
+  return $st->rowCount(); // 1 jika terhapus, 0 jika ID tidak ada
+}
+
+// Di hapus.php
+if ($_SERVER["REQUEST_METHOD"] !== "POST" || !csrf_valid($_POST["csrf"] ?? null)) {
+  http_response_code(403);
+  exit("Permintaan tidak valid.");
+}
+$jumlah = mhs_hapus($pdo, (int) ($_POST["id"] ?? 0));
+header("Location: index.php?status=" . ($jumlah > 0 ? "dihapus" : "tidak-ditemukan"));
+exit;`,
+            takeaway:
+              'Tiga aturan DELETE: (1) WHERE id = :id, (2) hanya POST + csrf_valid() — GET ditolak 403, (3) rowCount() membedakan status "dihapus" vs "tidak-ditemukan".',
+          },
+          {
+            tag: 'Pemisahan Lapisan Ringan',
+            heading: 'Satu Berkas Satu Tugas: SQL Hanya Ada di mahasiswa_repo.php',
+            story:
+              'Tanpa perlu framework berat, proyek PHP polos tetap bisa sangat rapi dengan membagi folder menjadi 3 lapisan tanggung jawab. Kalau nanti nama tabel/kolom berubah atau di P26 kita membuat endpoint REST API JSON, kita cukup memanggil 5 fungsi repo yang sama!',
+            table: {
+              headers: ['Lapisan', 'Berkas di Folder p25/', 'Tugas Utama'],
+              rows: [
+                ['Koneksi', '.env, config.php, db.php', 'Membaca konfigurasi rahasia & menghasilkan objek $pdo'],
+                ['Akses Data (Repo)', 'mahasiswa_repo.php', 'SATU-SATUNYA tempat SQL: mhs_semua, mhs_cari, mhs_tambah, mhs_ubah, mhs_hapus'],
+                ['Helper & Keamanan', 'helpers.php, csrf.php, form.php', 'Fungsi e(), validasi_mhs(), token CSRF, dan tampilan form pakai ulang'],
+                ['Halaman', 'index.php, tambah.php, edit.php, hapus.php', 'Membaca GET/POST, memanggil fungsi repo, lalu redirect atau render HTML'],
+              ],
+            },
+            highlights: [
+              'Ringkasan 5 fungsi repo: mhs_semua() → array baris; mhs_cari($id) → baris/null; mhs_tambah(...) → id baru; mhs_ubah($id, ...) → void; mhs_hapus($id) → jumlah baris (rowCount).',
+              'Untuk proyek kelompok dari ERD: mulai dulu dari 1 tabel inti TANPA foreign key, salin pola repo + form + halaman, ganti nama tabel/kolom, baru lanjut ke tabel relasi (JOIN).',
+            ],
+          },
+          {
+            tag: 'Audit 7 Cek Keamanan CRUD',
+            heading: 'Daftar Periksa Sebelum Menyatakan CRUD Selesai',
+            story:
+              'Setiap aplikasi CRUD nyata — termasuk ujian CPMK 4 (P27) — dinilai dari 7 pos keamanan berikut yang terhubung langsung ke OWASP Top 10:2025 (A05 Injection, A01 Broken Access Control / CSRF, dan A10 Mishandling of Exceptional Conditions):',
+            table: {
+              headers: ['#', 'Pemeriksaan', 'Implementasi Wajib'],
+              rows: [
+                ['1', 'Prepared statement', 'Semua query dengan data pengguna memakai placeholder (:nama / ?)'],
+                ['2', 'Validasi saat masuk', 'Wajib isi, format e-mail, NIM 8 digit dicek di validasi_mhs()'],
+                ['3', 'Escape saat keluar', 'Semua teks yang dicetak ke HTML lewat e() / htmlspecialchars()'],
+                ['4', 'Token CSRF', 'Form tambah, edit, dan hapus memeriksa csrf_valid()'],
+                ['5', 'DELETE bukan GET', 'hapus.php menolak GET dengan status 403 Forbidden'],
+                ['6', 'Galat tidak bocor', 'Detail galat DB hanya di development; produksi: pesan umum + error_log()'],
+                ['7', 'Hak akses minimum', 'Akun root hanya untuk lokal; produksi memakai akun DB terbatas (least privilege)'],
+              ],
+            },
+          },
+        ],
+        checkpoint: {
+          question:
+            'Mengapa dalam arsitektur lapisan ringan P25 semua query SQL dikumpulkan di satu file `mahasiswa_repo.php` dan tidak disebar di index.php/tambah.php/edit.php?',
+          options: [
+            'Karena PHP melarang lebih dari satu file memanggil $pdo->prepare()',
+            'Agar bila nama tabel/kolom berubah cukup diperbaiki di satu berkas, dan fungsi repo yang sama dapat langsung dipakai ulang untuk REST API JSON di P26',
+            'Supaya file .env tidak perlu dibuat lagi',
+            'Agar query SELECT bisa dijalankan tanpa koneksi database',
+          ],
+          correctIndex: 1,
+          explanation:
+            'Memisahkan lapisan akses data (repository) membuat perubahan skema terlokalisasi di satu file dan memudahkan pemakaian ulang logika data oleh halaman HTML maupun API JSON.',
+        },
+      },
+    ],
+  },
 ];
 
 // Roadmap slot for upcoming CPMK 4 sessions ("cicilan" for later!)
 export const PHP_UPCOMING_MODULES = [
-  {
-    id: 'p25-soon',
-    code: 'Bagian 3 · P25 (Segera)',
-    title: 'PDO, Koneksi Database & CRUD Penuh',
-    subtitle: 'Menyambungkan PHP dengan MySQL secara aman, Create-Read-Update-Delete, dan transaksi.',
-  },
   {
     id: 'p26-soon',
     code: 'Bagian 4 · P26 (Segera)',

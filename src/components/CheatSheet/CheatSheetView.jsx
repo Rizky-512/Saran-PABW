@@ -216,7 +216,7 @@ export function CheatSheetView({ activeTrack, onSelectTrack }) {
         </>
       )}
 
-      {/* ===================== CPMK 4 (PHP P23-P24) ===================== */}
+      {/* ===================== CPMK 4 (PHP P23-P25) ===================== */}
       {activeTrack === 'cpmk4' && (
         <>
           <section className="space-y-2.5">
@@ -236,7 +236,22 @@ export function CheatSheetView({ activeTrack, onSelectTrack }) {
           </section>
           <section className="space-y-2.5">
             <h2 className="font-serif-editorial text-lg font-semibold m-0">
-              3. Peta OWASP Top 10:2025 &amp; Pertahanan PHP (P24)
+              3. Lima Fungsi Akses Data PDO CRUD — mahasiswa_repo.php (P25)
+            </h2>
+            <DataTable
+              headers={['Fungsi Repo', 'Perintah SQL', 'Nilai Balik', 'Dipanggil Oleh']}
+              rows={PHP_CHEAT_SHEET_DATA.pdoCrudRepo.map((r) => [r.fn, r.sql, r.ret, r.caller])}
+            />
+          </section>
+          <section className="space-y-2.5">
+            <h2 className="font-serif-editorial text-lg font-semibold m-0">
+              4. Koneksi PDO, Pemisahan Lapisan &amp; 7 Cek Keamanan CRUD (P25)
+            </h2>
+            <KeyDetailList rows={PHP_CHEAT_SHEET_DATA.pdoLayers} />
+          </section>
+          <section className="space-y-2.5">
+            <h2 className="font-serif-editorial text-lg font-semibold m-0">
+              5. Peta OWASP Top 10:2025 &amp; Pertahanan PHP (P24–P25)
             </h2>
             <DataTable
               headers={['OWASP 2025', 'Ancaman', 'Penawar di PHP']}

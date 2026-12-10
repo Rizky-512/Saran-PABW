@@ -6,6 +6,7 @@ import { QueryPipelineLab } from './QueryPipelineLab';
 import { SqlSandboxLab } from './SqlSandboxLab';
 import { PhpRunnerLab } from './PhpRunnerLab';
 import { PhpSecurityLab } from './PhpSecurityLab';
+import { PhpPdoCrudLab } from './PhpPdoCrudLab';
 import { FrontendLayoutLab } from './FrontendLayoutLab';
 import { HtmlCssSandboxLab } from './HtmlCssSandboxLab';
 import { JsConsoleLab } from './JsConsoleLab';
@@ -29,6 +30,7 @@ const LABS_BY_TRACK = {
   cpmk4: [
     { id: 'php_runner', label: '1. Server PHP 8 & Anti-XSS' },
     { id: 'php_security', label: '2. SQLi vs PDO, Hash & CSRF' },
+    { id: 'pdo_crud', label: '3. Koneksi PDO & CRUD Mahasiswa (P25)' },
   ],
 };
 
@@ -124,6 +126,7 @@ export function LabsHub({
       )}
       {currentLab === 'php_runner' && <PhpRunnerLab onCompleteLab={onCompleteLab} />}
       {currentLab === 'php_security' && <PhpSecurityLab onCompleteLab={onCompleteLab} />}
+      {currentLab === 'pdo_crud' && <PhpPdoCrudLab onCompleteLab={onCompleteLab} />}
     </div>
   );
 }

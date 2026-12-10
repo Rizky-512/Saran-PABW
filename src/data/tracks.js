@@ -69,13 +69,13 @@ export const TRACK_LIST = [
   {
     id: 'cpmk4',
     shortCode: 'CPMK 4',
-    tabCode: 'Backend · P23–P24',
-    name: 'PHP Modern & Keamanan Web',
-    headline: 'PHP Modern, Form, Sesi, dan Keamanan Web dari dasar.',
+    tabCode: 'Backend · P23–P25',
+    name: 'PHP Modern, Keamanan & PDO CRUD',
+    headline: 'PHP Modern, Form & Keamanan Web, hingga Koneksi MySQL (PDO) & CRUD.',
     summary:
-      'Cicilan awal CPMK 4 (Pertemuan 23–24). Mulai dari PHP 8 (strict_types, match), form & sesi, hingga OWASP 2025, CSRF, dan PDO anti-SQL Injection.',
+      'Materi CPMK 4 (Pertemuan 23–25). Mulai dari PHP 8 (strict_types, match), form & sesi, OWASP 2025 & CSRF, hingga koneksi PDO, CRUD prepared statement, dan pemisahan lapisan.',
     defaultLab: 'php_runner',
-    timedMinutes: 20,
+    timedMinutes: 25,
     modules: PHP_MODULES,
     lessons: ALL_PHP_LESSONS,
     exercises: PHP_LESSON_EXERCISES,
@@ -97,6 +97,6 @@ export function getTrackForLessonId(lessonId) {
 export function getTrackForLabId(labId) {
   if (labId === 'frontend_layout' || labId === 'html_css_sandbox') return 'cpmk1a';
   if (labId === 'js_console_lab' || labId === 'dom_state_lab') return 'cpmk1b';
-  if (labId === 'php_runner' || labId === 'php_security') return 'cpmk4';
+  if (labId === 'php_runner' || labId === 'php_security' || labId === 'pdo_crud') return 'cpmk4';
   return 'cpmk3';
 }

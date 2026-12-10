@@ -3,6 +3,7 @@ export const PHP_EXAM_TOPICS = {
   php_modern: { id: 'php_modern', label: 'PHP 8 (strict_types, match), Superglobal & .env', short: 'PHP 8 & .env' },
   php_form_session: { id: 'php_form_session', label: 'Form, Validasi, Escape & Session', short: 'Form & Sesi' },
   php_security: { id: 'php_security', label: 'OWASP 2025, Password, CSRF & SQLi', short: 'Keamanan Web' },
+  php_pdo_crud: { id: 'php_pdo_crud', label: 'PDO, Prepared Statement, CRUD & Lapisan (P25)', short: 'PDO & CRUD' },
 };
 
 export const PHP_EXAM_BANK = [
@@ -355,5 +356,187 @@ $sql = "SELECT * FROM users WHERE username='$u' AND password='$p'";`,
     correctIndex: 1,
     explanation:
       'A01 mencakup kontrol akses & CSRF (CWE-352); A04 mencakup penyimpanan password aman (`password_hash`); A05 mencakup injeksi XSS (`htmlspecialchars`) & SQLi (PDO Prepared Statement).',
+  },
+
+  // ===================== PDO & CRUD (P25 — 10 soal) =====================
+  {
+    id: 'php-ex-21',
+    topic: 'php_pdo_crud',
+    difficulty: 'Mudah',
+    question:
+      'Mengapa materi P25 dan ujian CPMK 4 memilih ekstensi PDO dibandingkan MySQLi untuk menghubungkan PHP ke MySQL?',
+    options: [
+      'MySQLi tidak mendukung prepared statement sama sekali',
+      'PDO mendukung 12 sistem basis data berbeda, konsisten berorientasi objek, mendukung named placeholder (`:nama`), dan menangani galat lewat exception (`try/catch`)',
+      'PDO berjalan langsung di sisi browser tanpa perlu web server',
+      'PDO otomatis membuat file `.env` dan tabel MySQL',
+    ],
+    correctIndex: 1,
+    explanation:
+      'Baik MySQLi maupun PDO mendukung prepared statement, tetapi PDO jauh lebih portabel (12 DBMS, pindah DB cukup ubah DSN & sebagian query), murni OOP, dan modern dengan `PDOException`.',
+  },
+  {
+    id: 'php-ex-22',
+    topic: 'php_pdo_crud',
+    difficulty: 'Mudah',
+    code: `$dsn = "mysql:host={$env['DB_HOST']};port={$env['DB_PORT']};dbname={$env['DB_NAME']};charset=utf8mb4";
+$pdo = new PDO($dsn, $env["DB_USER"], $env["DB_PASS"], [
+  PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+  PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+]);`,
+    question: 'Apa fungsi dua atribut PDO (`ERRMODE_EXCEPTION` dan `FETCH_ASSOC`) pada `db.php` di atas?',
+    options: [
+      'Menghapus pesan galat dan menonaktifkan array asosiatif',
+      'Melempar setiap galat SQL sebagai `PDOException` agar tertangkap `try/catch`, serta mengembalikan setiap baris hasil query sebagai array bernama kolom',
+      'Mengubah port MySQL dari 3306 menjadi 8889 secara otomatis',
+      'Menjalankan `session_start()` setiap kali query selesai',
+    ],
+    correctIndex: 1,
+    explanation:
+      '`ERRMODE_EXCEPTION` membuat galat SQL langsung pindah ke blok `catch`, sedangkan `FETCH_ASSOC` memastikan hasil `fetch()`/`fetchAll()` memakai kunci nama kolom (`$m["nama"]`).',
+  },
+  {
+    id: 'php-ex-23',
+    topic: 'php_pdo_crud',
+    difficulty: 'Menengah',
+    question:
+      'Seorang mahasiswa menggunakan MAMP di macOS dan mengalami galat koneksi saat memakai `.env` bawaan XAMPP (`DB_PORT=3306`, `DB_PASS=` kosong). Pengaturan `.env` mana yang umum dipakai pada MAMP?',
+    options: [
+      'DB_PORT=80, DB_USER=admin, DB_PASS=admin',
+      'DB_PORT=8889, DB_USER=root, DB_PASS=root',
+      'DB_PORT=5173, DB_USER=mysql, DB_PASS=kosong',
+      'DB_PORT=443, DB_USER=root, DB_PASS=123456',
+    ],
+    correctIndex: 1,
+    explanation:
+      'Sesuai Slide 6 P25: XAMPP/Laragon umumnya memakai `DB_PORT=3306`, `DB_USER=root`, `DB_PASS` kosong; sedangkan MAMP memakai `DB_PORT=8889`, `DB_USER=root`, `DB_PASS=root`.',
+  },
+  {
+    id: 'php-ex-24',
+    topic: 'php_pdo_crud',
+    difficulty: 'Menengah',
+    code: `function mhs_tambah(PDO $pdo, string $nama, string $nim, string $email): int {
+  $st = $pdo->prepare("INSERT INTO mahasiswa (nama, nim, email) VALUES (:nama, :nim, :email)");
+  $st->execute([":email" => $email, ":nama" => $nama, ":nim" => $nim]);
+  return (int) $pdo->lastInsertId();
+}`,
+    question:
+      'Perhatikan urutan kunci pada array `execute()` di atas (`:email`, `:nama`, `:nim`) yang berbeda dari urutan kolom di SQL (`:nama`, `:nim`, `:email`). Apakah kode ini berhasil?',
+    options: [
+      'Gagal karena urutan array `execute()` selalu wajib sama persis dengan urutan kolom',
+      'Berhasil, karena memakai placeholder bernama (`:nama`, `:nim`, `:email`) sehingga PDO mencocokkan berdasarkan nama kunci, bukan posisi',
+      'Berhasil, tetapi isi kolom email akan tertukar masuk ke kolom nama',
+      'Error karena `lastInsertId()` hanya bisa dipakai dengan placeholder `?`',
+    ],
+    correctIndex: 1,
+    explanation:
+      'Keunggulan named placeholder (`:nama`) adalah keterbacaan tinggi dan urutan elemen di array `execute()` tidak berpengaruh (berbeda dengan tanda tanya `?` yang posisional).',
+  },
+  {
+    id: 'php-ex-25',
+    topic: 'php_pdo_crud',
+    difficulty: 'Menengah',
+    question:
+      'Mengapa setelah `mhs_tambah()` di `tambah.php` berhasil kita menerapkan pola Post-Redirect-Get (`header("Location: index.php?status=tersimpan"); exit;`)?',
+    options: [
+      'Agar data yang baru disimpan tidak tersimpan permanen di MySQL',
+      'Agar ketika pengguna menekan Refresh (F5) browser hanya memuat ulang `GET index.php` sehingga form `POST` tidak terkirim dua kali (mencegah data duplikat)',
+      'Supaya query INSERT tidak perlu memakai prepared statement',
+      'Karena MySQL hanya menerima 1 permintaan POST per sesi',
+    ],
+    correctIndex: 1,
+    explanation:
+      'Pola PRG mengalihkan browser ke halaman `GET` setelah operasi tulis `POST`, dan `exit;` menghentikan sisa skrip seketika.',
+  },
+  {
+    id: 'php-ex-26',
+    topic: 'php_pdo_crud',
+    difficulty: 'Menengah',
+    code: `function mhs_cari(PDO $pdo, int $id): ?array {
+  $st = $pdo->prepare("SELECT id, nama, nim, email FROM mahasiswa WHERE id = :id");
+  $st->execute([":id" => $id]);
+  return $st->fetch() ?: null;
+}`,
+    question: 'Apa nilai yang dikembalikan `mhs_cari($pdo, 999)` jika ID 999 tidak ada di tabel `mahasiswa`, dan respons apa yang tepat di `edit.php`?',
+    options: [
+      'Mengembalikan `[]` (array kosong), lalu `edit.php` menampilkan tabel kosong',
+      'Mengembalikan `null` (mengubah `false` dari `fetch()`), lalu `edit.php` mengirim `http_response_code(404)` dan `exit("Data tidak ditemukan.")`',
+      'Melempar `PDOException` secara otomatis',
+      'Mengembalikan baris pertama di tabel mahasiswa',
+    ],
+    correctIndex: 1,
+    explanation:
+      '`fetch()` mengembalikan `false` bila tidak ada baris yang cocok; `?: null` mengubahnya menjadi `null` agar bisa dicek rapi dengan `if ($mhs === null)` lalu merespons HTTP 404.',
+  },
+  {
+    id: 'php-ex-27',
+    topic: 'php_pdo_crud',
+    difficulty: 'Mudah',
+    question:
+      'Seorang programmer lupa menulis klausa `WHERE id = :id` pada perintah `UPDATE mahasiswa SET nama = :nama, nim = :nim, email = :email`. Apa dampaknya ketika dijalankan?',
+    options: [
+      'MySQL menolak query dengan syntax error',
+      'Hanya baris terakhir yang berubah',
+      'SELURUH baris pada tabel `mahasiswa` akan tertimpa dengan nilai nama, nim, dan email yang baru',
+      'Tidak ada baris yang berubah sama sekali',
+    ],
+    correctIndex: 2,
+    explanation:
+      '`UPDATE` maupun `DELETE` tanpa klausa `WHERE` berlaku untuk seluruh baris dalam tabel! Selalu sertakan `WHERE id = :id`.',
+  },
+  {
+    id: 'php-ex-28',
+    topic: 'php_pdo_crud',
+    difficulty: 'Menengah',
+    code: `if ($_SERVER["REQUEST_METHOD"] !== "POST" || !csrf_valid($_POST["csrf"] ?? null)) {
+  http_response_code(403);
+  exit("Permintaan tidak valid.");
+}
+$jumlah = mhs_hapus($pdo, (int) ($_POST["id"] ?? 0));
+header("Location: index.php?status=" . ($jumlah > 0 ? "dihapus" : "tidak-ditemukan"));
+exit;`,
+    question:
+      'Apa tujuan `$jumlah = mhs_hapus(...)` (yang mengembalikan `$st->rowCount()`) pada potongan `hapus.php` di atas?',
+    options: [
+      'Menghitung total seluruh mahasiswa yang masih tersisa di tabel',
+      'Mengetahui apakah benar ada baris yang terhapus (`> 0` → status `dihapus`, `0` → status `tidak-ditemukan`)',
+      'Mengambil ID terakhir yang pernah di-INSERT',
+      'Memvalidasi panjang karakter token CSRF',
+    ],
+    correctIndex: 1,
+    explanation:
+      '`$st->rowCount()` mengembalikan jumlah baris yang terpengaruh oleh perintah `DELETE`/`UPDATE`. Nilai `0` menandakan ID tersebut tidak ada di database.',
+  },
+  {
+    id: 'php-ex-29',
+    topic: 'php_pdo_crud',
+    difficulty: 'Mudah',
+    question:
+      'Dalam pemisahan lapisan ringan di folder `p25/`, file manakah yang menjadi SATU-SATUNYA tempat seluruh perintah SQL berada?',
+    options: [
+      'config.php',
+      'mahasiswa_repo.php',
+      'form.php',
+      'helpers.php',
+    ],
+    correctIndex: 1,
+    explanation:
+      '`mahasiswa_repo.php` memegang 5 fungsi akses data (`mhs_semua`, `mhs_cari`, `mhs_tambah`, `mhs_ubah`, `mhs_hapus`), sehingga perubahan tabel/kolom cukup di satu file dan siap dipakai ulang untuk REST API JSON di P26.',
+  },
+  {
+    id: 'php-ex-30',
+    topic: 'php_pdo_crud',
+    difficulty: 'Sulit',
+    question:
+      'Manakah kombinasi praktik keamanan CRUD P25 yang secara bersamaan menutup risiko OWASP Top 10:2025 A05 (Injection), A01 (Broken Access Control/CSRF), dan A10 (Mishandling of Exceptional Conditions)?',
+    options: [
+      'Memakai `query()` + menghapus semua `try/catch` + tombol hapus memakai `<a href="hapus.php?id=1">`',
+      'PDO Prepared Statement + escape `e()` untuk A05; POST bertoken `csrf_valid()` untuk A01; serta pesan galat umum di produksi + `error_log()` untuk A10',
+      'Hanya memakai akun `root` di produksi dan mematikan validasi `validasi_mhs()`',
+      'Menyimpan file `.env` di dalam repositori Git agar semua anggota tim mudah mengakses',
+    ],
+    correctIndex: 1,
+    explanation:
+      'Sesuai Slide 23 P25: A05 ditutup dengan prepared statement & escape `e()`, A01 dengan POST + token CSRF (hapus bukan GET), dan A10 dengan menahan detail galat DB di `error_log()` pada mode produksi.',
   },
 ];

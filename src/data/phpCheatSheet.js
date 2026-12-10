@@ -56,13 +56,13 @@ export const PHP_CHEAT_SHEET_DATA = {
   securityChecklist: [
     {
       owasp: 'A01 Broken Access Control',
-      threat: 'Buka halaman rahasia langsung / serangan CSRF lintas situs',
-      defense: 'Panggil require_login() + exit; di halaman privat. Lindungi tiap POST (termasuk logout) dengan token CSRF random_bytes(32) + hash_equals().',
+      threat: 'Buka halaman rahasia langsung / serangan CSRF lintas situs / hapus via GET',
+      defense: 'Panggil require_login() + exit; di halaman privat. Lindungi tiap POST (tambah, edit, hapus, logout) dengan token CSRF random_bytes(32) + hash_equals(). Tolak GET di hapus.php dengan 403.',
     },
     {
       owasp: 'A02 Security Misconfiguration',
-      threat: 'File .env terbaca lewat browser atau ikut ter-push ke Git',
-      defense: 'Taruh .env di luar web root atau blokir via .htaccess (403); .env di .gitignore; jangan tampilkan raw error DB ke pengguna.',
+      threat: 'File .env terbaca lewat browser, ikut ter-push ke Git, atau pakai akun root di produksi',
+      defense: 'Taruh .env di luar web root atau blokir via .htaccess (403); .env di .gitignore; gunakan akun DB terbatas (least privilege) di produksi.',
     },
     {
       owasp: 'A04 Cryptographic Failures',
@@ -71,25 +71,80 @@ export const PHP_CHEAT_SHEET_DATA = {
     },
     {
       owasp: 'A05 Injection (XSS & SQLi)',
-      threat: 'Script <script> di komentar atau payload admin\' -- / UNION SELECT',
-      defense: 'XSS → htmlspecialchars($s, ENT_QUOTES). SQLi → PDO $pdo->prepare("... ? ...") lalu $st->execute([$q]) tanpa gabung string SQL.',
+      threat: 'Script <script> di data/output atau payload admin\' -- / UNION SELECT',
+      defense: 'XSS → e() / htmlspecialchars($s, ENT_QUOTES) untuk output (termasuk data dari DB). SQLi → PDO $pdo->prepare("... :nama ...") lalu $st->execute([":nama" => $q]).',
     },
     {
       owasp: 'A07 Authentication Failures',
       threat: 'Session Fixation, kebocoran username, atau akses tetap jalan pasca-redirect',
       defense: 'session_regenerate_id(true) saat login sukses, pesan gagal generik ("Username atau password salah"), dan wajib exit; setelah header("Location: ...").',
     },
+    {
+      owasp: 'A10 Mishandling of Exceptional Conditions',
+      threat: 'Galat database mentah (SQLSTATE, host, nama tabel) bocor ke layar pengguna',
+      defense: 'Tangkap PDOException di try/catch, catat detail ke error_log($e->getMessage()), dan tampilkan pesan umum "Koneksi gagal." saat APP_ENV bukan development.',
+    },
+  ],
+  pdoCrudRepo: [
+    {
+      fn: 'mhs_semua($pdo)',
+      sql: 'SELECT id, nama, nim, email FROM mahasiswa ORDER BY id',
+      ret: 'array baris (fetchAll)',
+      caller: 'index.php (tampilkan tiap kolom dengan e())',
+    },
+    {
+      fn: 'mhs_cari($pdo, $id)',
+      sql: 'SELECT ... FROM mahasiswa WHERE id = :id',
+      ret: '?array (fetch() ?: null)',
+      caller: 'edit.php (jika null → HTTP 404 + exit)',
+    },
+    {
+      fn: 'mhs_tambah($pdo, ...)',
+      sql: 'INSERT INTO mahasiswa (nama, nim, email) VALUES (:nama, :nim, :email)',
+      ret: 'int ((int) $pdo->lastInsertId())',
+      caller: 'tambah.php (CSRF → validasi → INSERT → redirect PRG)',
+    },
+    {
+      fn: 'mhs_ubah($pdo, $id, ...)',
+      sql: 'UPDATE mahasiswa SET nama=:nama, nim=:nim, email=:email WHERE id = :id',
+      ret: 'void',
+      caller: 'edit.php (POST + hidden id + CSRF → UPDATE → redirect)',
+    },
+    {
+      fn: 'mhs_hapus($pdo, $id)',
+      sql: 'DELETE FROM mahasiswa WHERE id = :id',
+      ret: 'int ($st->rowCount())',
+      caller: 'hapus.php (WAJIB POST + CSRF; GET → 403)',
+    },
+  ],
+  pdoLayers: [
+    {
+      item: 'Koneksi (.env, config.php, db.php)',
+      detail: 'DSN mysql:host=...;port=...;dbname=...;charset=utf8mb4, ATTR_ERRMODE => ERRMODE_EXCEPTION, ATTR_DEFAULT_FETCH_MODE => FETCH_ASSOC. XAMPP/Laragon port 3306 (pass kosong); MAMP port 8889 (pass root).',
+    },
+    {
+      item: 'Akses Data (mahasiswa_repo.php)',
+      detail: 'Satu-satunya tempat SQL berada (5 fungsi CRUD). Ganti tabel proyek kelompok cukup salin repo & ubah nama tabel/kolom; siap dipakai ulang untuk REST API JSON di P26.',
+    },
+    {
+      item: 'Pola PRG (Post-Redirect-Get)',
+      detail: 'Setelah INSERT/UPDATE/DELETE berhasil, kirim header("Location: index.php?status=...") lalu WAJIB exit; agar menekan F5 tidak mengirim form dua kali.',
+    },
+    {
+      item: '7 Cek Keamanan CRUD',
+      detail: '1) Prepared statement, 2) Validasi saat masuk, 3) Escape saat keluar (e()), 4) Token CSRF, 5) DELETE bukan GET (403), 6) Galat DB tidak bocor (error_log), 7) Hak akses DB minimum (bukan root di produksi).',
+    },
   ],
   topTraps: [
     'Membuka file .php lewat klik ganda (`file://`) tidak menjalankan PHP — wajib lewat `http://localhost/...`.',
-    'Di PHP, menggabung teks memakai titik (`.`), BUKAN tanda `+`.',
-    'Kutip tunggal `\'Halo $nama\'` mencetak `$nama` mentah; kutip ganda `"Halo $nama"` mengganti dengan isi variabel.',
-    'Variabel PHP peka huruf besar/kecil (`$nama !== $NAMA`), tetapi keyword seperti `echo`/`ECHO` tidak peka.',
+    'Di PHP, menggabung teks memakai titik (`.`), BUKAN tanda `+`, dan kutip tunggal `\'Halo $nama\'` tidak membaca variabel.',
     '`switch` memakai `==` (longgar) dan rawan lupa `break`; `match` di PHP 8 memakai `===` (ketat) dan otomatis berhenti.',
     'Input form HTML tanpa atribut `name` tidak pernah muncul di `$_POST` atau `$_GET`.',
     '`session_start()` wajib dijalankan sebelum ada HTML, `echo`, atau satu spasi pun sebelum `<?php`.',
-    'Setelah `header("Location: login.php");` WAJIB tulis `exit;` — kalau lupa, isi halaman rahasia tetap dikirim server!',
-    'Dua panggilan `password_hash("abc", PASSWORD_DEFAULT)` hasilnya selalu berbeda karena salt acak — wajib cek dengan `password_verify()`, bukan `===`.',
-    '`htmlspecialchars()` mencegah XSS, BUKAN SQL Injection; SQL Injection hanya tuntas dicegah dengan PDO Prepared Statement (`?`).',
+    'Setelah `header("Location: ...")` WAJIB tulis `exit;` — kalau lupa, sisa halaman tetap dieksekusi & pola PRG gagal!',
+    'Lupa klausa `WHERE id = :id` pada `UPDATE` atau `DELETE` akan mengubah/menghapus SELURUH baris di tabel sekaligus!',
+    'Membuat tombol Hapus memakai tautan `<a href="hapus.php?id=3">` (GET) sangat rawan — hapus wajib `POST` + token CSRF (GET ditolak 403).',
+    'PDO Prepared Statement mencegah SQL Injection, BUKAN pengganti validasi input (`validasi_mhs()`) dan BUKAN pengganti escape output (`e()`).',
+    'Menampilkan `$e->getMessage()` mentah di produksi membocorkan detail server (OWASP A10) — selalu kirim ke `error_log()` dan tampilkan pesan umum.',
   ],
 };

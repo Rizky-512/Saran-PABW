@@ -880,4 +880,455 @@ echo "Aksi aman diproses";`,
       },
     },
   },
+
+  // =========================================================================
+  // P25 — KONEKSI PHP–MYSQL (PDO) & CRUD
+  // =========================================================================
+  'p25-1': {
+    topicKey: 'php_pdo_crud',
+    practice: {
+      type: 'php_code',
+      title: 'Praktek: Susun DSN PDO & Pesan Galat Aman (Dev vs Prod)',
+      prompt:
+        'Diberikan `$env = ["DB_HOST" => "127.0.0.1", "DB_PORT" => "3306", "DB_NAME" => "kampus"];`. Susun `$dsn` dengan format persis `mysql:host=...;port=...;dbname=...;charset=utf8mb4` lalu cetak `$dsn` menggunakan `echo`.',
+      starterCode: `<?php
+$env = [
+  "DB_HOST" => "127.0.0.1",
+  "DB_PORT" => "3306",
+  "DB_NAME" => "kampus",
+];
+
+// Susun DSN lengkap dengan host, port, dbname, dan charset=utf8mb4
+$dsn = "";
+echo $dsn;`,
+      solutionCode: `<?php
+$env = [
+  "DB_HOST" => "127.0.0.1",
+  "DB_PORT" => "3306",
+  "DB_NAME" => "kampus",
+];
+
+$dsn = "mysql:host={$env['DB_HOST']};port={$env['DB_PORT']};dbname={$env['DB_NAME']};charset=utf8mb4";
+echo $dsn;`,
+      hints: [
+        'Format DSN MySQL PDO: `mysql:host=...;port=...;dbname=...;charset=utf8mb4` (dipisahkan titik koma `;`).',
+        'Anda bisa memakai interpolasi `"{$env[\'DB_HOST\']}"` atau penggabungan titik (`.`).',
+      ],
+      requiredPatterns: [
+        { pattern: 'mysql:host=', label: 'Memulai DSN dengan mysql:host=' },
+        { pattern: 'charset=utf8mb4', label: 'Menyertakan charset=utf8mb4' },
+        { pattern: '\\$env', label: 'Membaca konfigurasi dari array $env' },
+      ],
+      testCases: [
+        {
+          label: 'Output DSN persis "mysql:host=127.0.0.1;port=3306;dbname=kampus;charset=utf8mb4"',
+          expectOutput: 'mysql:host=127.0.0.1;port=3306;dbname=kampus;charset=utf8mb4',
+        },
+      ],
+    },
+    miniExam: {
+      passingScore: 70,
+      conceptQuestions: [
+        {
+          id: 'me-p25-1-a',
+          question: 'Apa fungsi opsi `PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC` pada `db.php`?',
+          options: [
+            'Mengaktifkan auto-increment pada kolom id',
+            'Membuat setiap baris hasil query dikembalikan sebagai array asosiatif bernama kolom (mis. `$m["nama"]`)',
+            'Mengenkripsi koneksi ke MySQL secara otomatis',
+            'Menutup koneksi secara otomatis setelah 1 detik',
+          ],
+          correctIndex: 1,
+          explanation:
+            '`PDO::FETCH_ASSOC` memastikan hasil `fetch()`/`fetchAll()` hanya berisi kunci nama kolom tanpa duplikat indeks numerik.',
+        },
+        {
+          id: 'me-p25-1-b',
+          question:
+            'Pada tabel `mahasiswa` di `setup.sql`, kolom `id` bertipe `INT UNSIGNED AUTO_INCREMENT PRIMARY KEY` dan `reg_date` bertipe `TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. Mengapa kedua kolom ini tidak perlu ada di form tambah?',
+          options: [
+            'Karena PDO tidak bisa mengirim tipe data angka dan tanggal',
+            'Karena keduanya diisi secara otomatis oleh MySQL saat baris baru ditambahkan',
+            'Karena kolom tersebut hanya dipakai oleh MySQLi',
+            'Karena browser otomatis mengisinya lewat JavaScript',
+          ],
+          correctIndex: 1,
+          explanation:
+            '`AUTO_INCREMENT` menaikkan `id` otomatis dan `DEFAULT CURRENT_TIMESTAMP` mencatat waktu pembuatan baris secara otomatis di sisi MySQL.',
+        },
+      ],
+      codingTask: {
+        type: 'php_code',
+        title: 'Ujian Bab P25-1: Penanganan Galat db.php (Development vs Production)',
+        prompt:
+          'Simulasikan blok `catch` pada `db.php`: ambil `$appEnv = $_SERVER["APP_ENV"] ?? "production";` dan `$errMsg = $_POST["err"] ?? "Access denied";`. Panggil `error_log($errMsg);`, lalu jika `$appEnv === "development"`, panggil `exit("Koneksi gagal: " . htmlspecialchars($errMsg, ENT_QUOTES));`. Selain itu panggil `exit("Koneksi gagal.");`.',
+        starterCode: `<?php
+$appEnv = $_SERVER["APP_ENV"] ?? "production";
+$errMsg = $_POST["err"] ?? "Access denied";
+
+// 1. Catat detail galat ke log server
+// 2. Keluarkan pesan sesuai mode development / production
+`,
+        solutionCode: `<?php
+$appEnv = $_SERVER["APP_ENV"] ?? "production";
+$errMsg = $_POST["err"] ?? "Access denied";
+
+error_log($errMsg);
+exit($appEnv === "development"
+  ? "Koneksi gagal: " . htmlspecialchars($errMsg, ENT_QUOTES)
+  : "Koneksi gagal.");`,
+        requiredPatterns: [
+          { pattern: 'error_log\\s*\\(', label: 'Mencatat galat ke log via error_log()' },
+          { pattern: 'htmlspecialchars\\s*\\(', label: 'Escape pesan galat dengan htmlspecialchars()' },
+          { pattern: '\\b(exit|die)\\b', label: 'Menghentikan skrip dengan exit' },
+        ],
+        testCases: [
+          {
+            label: 'Mode production → hanya "Koneksi gagal." (detail tidak bocor)',
+            env: { _SERVER: { APP_ENV: 'production' }, _POST: { err: 'SQLSTATE[HY000] [1045] Access denied' } },
+            expectOutput: 'Koneksi gagal.',
+            expectExited: true,
+          },
+          {
+            label: 'Mode development → tampil "Koneksi gagal: ..." ter-escape',
+            env: { _SERVER: { APP_ENV: 'development' }, _POST: { err: 'Access <denied>' } },
+            expectOutput: 'Koneksi gagal: Access &lt;denied&gt;',
+            expectExited: true,
+          },
+        ],
+      },
+    },
+  },
+
+  'p25-2': {
+    topicKey: 'php_pdo_crud',
+    practice: {
+      type: 'php_code',
+      title: 'Praktek: Validasi Input & Redirect PRG pada tambah.php',
+      prompt:
+        'Ambil `$nama = trim($_POST["nama"] ?? "");` dan `$nim = trim($_POST["nim"] ?? "");`. Jika `$nama === ""` atau `!preg_match(\'/^\\d{8}$/\', $nim)`, cetak `Validasi gagal`. Jika valid, kirim `header("Location: index.php?status=tersimpan");` lalu panggil `exit;`.',
+      starterCode: `<?php
+$nama = trim($_POST["nama"] ?? "");
+$nim  = trim($_POST["nim"] ?? "");
+
+if ($nama === "" || !preg_match('/^\\d{8}$/', $nim)) {
+  echo "Validasi gagal";
+} else {
+  // Pola Post-Redirect-Get (PRG)
+}
+echo "SISA_TIDAK_BOLEH_JALAN";`,
+      solutionCode: `<?php
+$nama = trim($_POST["nama"] ?? "");
+$nim  = trim($_POST["nim"] ?? "");
+
+if ($nama === "" || !preg_match('/^\\d{8}$/', $nim)) {
+  echo "Validasi gagal";
+  exit;
+} else {
+  header("Location: index.php?status=tersimpan");
+  exit;
+}
+echo "SISA_TIDAK_BOLEH_JALAN";`,
+      hints: [
+        'Di cabang valid, panggil `header("Location: index.php?status=tersimpan");` diikuti `exit;` agar kode `echo "SISA_TIDAK_BOLEH_JALAN";` tidak tereksekusi.',
+        'Jangan lupa tambahkan `exit;` juga di cabang validasi gagal agar output hanya `Validasi gagal`.',
+      ],
+      requiredPatterns: [
+        { pattern: 'header\\s*\\(\\s*["\']Location:\\s*index\\.php\\?status=tersimpan["\']\\s*\\)', label: 'Redirect PRG ke index.php?status=tersimpan' },
+        { pattern: '\\b(exit|die)\\b', label: 'Memanggil exit setelah header("Location: ...")' },
+      ],
+      testCases: [
+        {
+          label: 'NIM 8 digit & nama valid → redirect PRG + exit (tanpa sisa output)',
+          env: { _POST: { nama: 'Sari Dewi', nim: '25523099' } },
+          expectOutput: '',
+          expectHeaderIncludes: 'Location: index.php?status=tersimpan',
+          expectExited: true,
+        },
+        {
+          label: 'NIM hanya 3 digit ("123") → "Validasi gagal"',
+          env: { _POST: { nama: 'Sari Dewi', nim: '123' } },
+          expectOutput: 'Validasi gagal',
+        },
+      ],
+    },
+    miniExam: {
+      passingScore: 70,
+      conceptQuestions: [
+        {
+          id: 'me-p25-2-a',
+          question:
+            'Pada `mhs_tambah()`, apa fungsi ketiga langkah berurutan: `prepare()`, `execute()`, dan `lastInsertId()`?',
+          options: [
+            'prepare() menghapus tabel, execute() membuat tabel, lastInsertId() menutup koneksi',
+            'prepare() mengirim template SQL, execute() mengirim data terpisah & menjalankan query, lastInsertId() mengambil ID auto-increment baru dari MySQL',
+            'prepare() memvalidasi format email, execute() mengecek CSRF, lastInsertId() menghitung semua baris',
+            'Ketiganya hanya dipakai untuk query SELECT',
+          ],
+          correctIndex: 1,
+          explanation:
+            'Itulah 3 langkah baku INSERT dengan PDO: siapkan template, kirim data terpisah via execute(), lalu ambil ID baris yang baru lahir lewat lastInsertId().',
+        },
+        {
+          id: 'me-p25-2-b',
+          question: 'Apakah menggunakan PDO Prepared Statement berarti kita tidak perlu lagi fungsi `validasi_mhs()`?',
+          options: [
+            'Benar, PDO otomatis menolak email tidak valid dan NIM kurang dari 8 digit',
+            'Salah — prepared statement hanya mencegah SQL Injection, sedangkan aturan bisnis (wajib isi, format email, NIM 8 digit) tetap wajib dicek dengan validasi input',
+            'Benar, selama memakai placeholder bernama (:nama)',
+            'Salah — prepared statement hanya melindungi query SELECT',
+          ],
+          correctIndex: 1,
+          explanation:
+            'Sesuai W3Schools & OWASP (Slide 11 P25): prepared statement bukan pengganti validasi input.',
+        },
+      ],
+      codingTask: {
+        type: 'parsons_order',
+        title: 'Ujian Bab P25-2: Susun 5 Langkah Pemrosesan POST di tambah.php',
+        prompt:
+          'Susun urutan eksekusi yang paling aman pada `tambah.php` saat menerima permintaan `POST` (dari pemeriksaan keamanan pertama hingga pola Post-Redirect-Get).',
+        items: [
+          { id: 's1', text: 'Periksa token CSRF (`csrf_valid`); jika tidak cocok kirim HTTP 403 lalu `exit`.' },
+          { id: 's2', text: 'Bersihkan spasi tepi pada setiap masukan form memakai `trim($_POST[$k] ?? "")`.' },
+          { id: 's3', text: 'Jalankan validasi aturan bisnis (`validasi_mhs`) untuk nama, NIM 8 digit, dan format email.' },
+          { id: 's4', text: 'Jika `$errors === []`, simpan baris baru lewat `mhs_tambah($pdo, ...)` (prepared statement).' },
+          { id: 's5', text: 'Alihkan peramban via `header("Location: index.php?status=tersimpan");` lalu panggil `exit;`.' },
+        ],
+        initialOrder: ['s4', 's2', 's5', 's1', 's3'],
+        correctOrder: ['s1', 's2', 's3', 's4', 's5'],
+        hints: [
+          'Pemeriksaan keamanan CSRF selalu ditaruh paling awal sebelum menyentuh atau memproses data form.',
+          'Pola PRG (`header("Location: ...")` + `exit;`) selalu menjadi langkah terakhir setelah INSERT berhasil.',
+        ],
+        explanation:
+          'Urutan aman `tambah.php`: (1) cek CSRF → (2) trim masukan → (3) validasi bisnis → (4) INSERT via PDO prepared statement → (5) redirect PRG + exit.',
+      },
+    },
+  },
+
+  'p25-3': {
+    topicKey: 'php_pdo_crud',
+    practice: {
+      type: 'php_code',
+      title: 'Praktek: Guard 404 & Escape Output Data Lama di edit.php',
+      prompt:
+        'Ambil `$id = (int) ($_GET["id"] ?? $_POST["id"] ?? 0);`. Daftar contoh `$db = [1 => "Budi Santoso", 2 => "Ayu <Lestari>"];` sudah tersedia. Ambil `$nama = $db[$id] ?? null;`. Jika `$nama === null`, set `http_response_code(404);` dan `exit("Data tidak ditemukan.");`. Jika ada, cetak `Edit: ` diikuti `htmlspecialchars($nama, ENT_QUOTES)`.',
+      starterCode: `<?php
+$db = [1 => "Budi Santoso", 2 => "Ayu <Lestari>"];
+$id = (int) ($_GET["id"] ?? $_POST["id"] ?? 0);
+$nama = $db[$id] ?? null;
+
+// Jika $nama === null -> 404 + exit("Data tidak ditemukan.")
+// Jika ada -> echo "Edit: " . htmlspecialchars($nama, ENT_QUOTES)
+`,
+      solutionCode: `<?php
+$db = [1 => "Budi Santoso", 2 => "Ayu <Lestari>"];
+$id = (int) ($_GET["id"] ?? $_POST["id"] ?? 0);
+$nama = $db[$id] ?? null;
+
+if ($nama === null) {
+  http_response_code(404);
+  exit("Data tidak ditemukan.");
+}
+
+echo "Edit: " . htmlspecialchars($nama, ENT_QUOTES);`,
+      hints: [
+        'Gunakan `if ($nama === null)` lalu `http_response_code(404);` dan `exit("Data tidak ditemukan.");`.',
+        'Di bawah blok `if`, cetak `echo "Edit: " . htmlspecialchars($nama, ENT_QUOTES);` agar karakter `<` dan `>` aman dari XSS.',
+      ],
+      requiredPatterns: [
+        { pattern: 'http_response_code\\s*\\(\\s*404\\s*\\)', label: 'Mengembalikan status HTTP 404 saat data tidak ditemukan' },
+        { pattern: 'htmlspecialchars\\s*\\(', label: 'Melakukan escape output data dari database' },
+      ],
+      testCases: [
+        {
+          label: 'ID tidak ada (99) → status 404 + "Data tidak ditemukan."',
+          env: { _GET: { id: '99' } },
+          expectOutput: 'Data tidak ditemukan.',
+          expectStatusCode: 404,
+          expectExited: true,
+        },
+        {
+          label: 'ID valid (2) → mencetak nama ter-escape "Edit: Ayu &lt;Lestari&gt;"',
+          env: { _GET: { id: '2' } },
+          expectOutput: 'Edit: Ayu &lt;Lestari&gt;',
+          expectStatusCode: 200,
+        },
+      ],
+    },
+    miniExam: {
+      passingScore: 70,
+      conceptQuestions: [
+        {
+          id: 'me-p25-3-a',
+          question: 'Pada `mhs_cari()`, mengapa kita menulis `return $st->fetch() ?: null;`?',
+          options: [
+            'Karena `fetch()` mengembalikan array kosong jika tidak ada baris',
+            'Karena `fetch()` mengembalikan `false` jika baris tidak ditemukan, dan `?: null` mengubahnya menjadi `null` agar sesuai tipe balik `?array`',
+            'Supaya query selalu mengembalikan semua baris',
+            'Untuk mencegah SQL Injection',
+          ],
+          correctIndex: 1,
+          explanation:
+            'PDO `fetch()` mengembalikan `false` bila tidak ada baris yang cocok. Operator Elvis `?: null` merapikannya menjadi `null` sesuai signature `: ?array`.',
+        },
+        {
+          id: 'me-p25-3-b',
+          question: 'Apa peran `<input type="hidden" name="id" value="<?= (int) $id ?>">` pada form `edit.php`?',
+          options: [
+            'Menyembunyikan password pengguna dari database',
+            'Membawa ID baris yang sedang diedit saat form dikirim lewat POST sehingga `mhs_ubah()` tahu baris mana yang harus di-UPDATE',
+            'Menggantikan klausa WHERE pada perintah SQL',
+            'Mencegah tombol Simpan diklik dua kali',
+          ],
+          correctIndex: 1,
+          explanation:
+            'HTTP bersifat stateless — browser tidak ingat baris mana yang tadi dibuka lewat GET tanpa mengirim kembali ID melalui input hidden saat POST.',
+        },
+      ],
+      codingTask: {
+        type: 'security_audit',
+        title: 'Ujian Bab P25-3: Audit Bug Fatal pada Fungsi UPDATE',
+        prompt:
+          'Klik tepat 1 baris yang mengandung kesalahan fatal (bisa merusak seluruh isi tabel mahasiswa!) pada fungsi `mhs_ubah()` di bawah, lalu pilih perbaikan PDO yang benar.',
+        codeLines: [
+          '<?php',
+          'function mhs_ubah(PDO $pdo, int $id, string $nama, string $nim, string $email): void',
+          '{',
+          '  $st = $pdo->prepare("UPDATE mahasiswa SET nama = :nama, nim = :nim, email = :email");',
+          '  $st->execute([":nama" => $nama, ":nim" => $nim, ":email" => $email]);',
+          '}',
+        ],
+        vulnerableLines: [4],
+        fixQuestion: 'Perbaikan mana yang benar agar hanya 1 baris mahasiswa tujuan yang berubah?',
+        fixOptions: [
+          'Tambahkan `WHERE id = :id` pada SQL di `prepare()` dan sertakan `":id" => $id` pada array `execute()`.',
+          'Hapus fungsi `prepare()` lalu jalankan `$pdo->query()` langsung.',
+          'Tambahkan `ORDER BY id` di akhir perintah `UPDATE`.',
+          'Ganti tipe parameter `$id` dari `int` menjadi `string`.',
+        ],
+        correctFixIndex: 0,
+        explanation:
+          'Perintah `UPDATE` tanpa klausa `WHERE id = :id` di baris 4 akan mengubah nama, NIM, dan email SELURUH baris pada tabel `mahasiswa` sekaligus!',
+      },
+    },
+  },
+
+  'p25-4': {
+    topicKey: 'php_pdo_crud',
+    practice: {
+      type: 'php_code',
+      title: 'Praktek: Guard POST + CSRF & Redirect Status pada hapus.php',
+      prompt:
+        'Tolak permintaan jika `$_SERVER["REQUEST_METHOD"] !== "POST"` ATAU `!hash_equals($_SESSION["csrf"] ?? "", $_POST["csrf"] ?? "")` dengan `http_response_code(403);` dan `exit("Permintaan tidak valid.");`. Jika lolos, gunakan `$jumlah = (int) ($_POST["rowCount"] ?? 0);` lalu kirim `header("Location: index.php?status=" . ($jumlah > 0 ? "dihapus" : "tidak-ditemukan"));` dan `exit;`.',
+      starterCode: `<?php
+// 1. Wajib POST dan token CSRF valid, jika tidak -> 403 + exit("Permintaan tidak valid.")
+if ($_SERVER["REQUEST_METHOD"] !== "POST" || !hash_equals(..., ...)) {
+  // ...
+}
+
+$jumlah = (int) ($_POST["rowCount"] ?? 0);
+// 2. Redirect ke index.php?status=dihapus atau tidak-ditemukan, lalu exit
+`,
+      solutionCode: `<?php
+if ($_SERVER["REQUEST_METHOD"] !== "POST" || !hash_equals($_SESSION["csrf"] ?? "", $_POST["csrf"] ?? "")) {
+  http_response_code(403);
+  exit("Permintaan tidak valid.");
+}
+
+$jumlah = (int) ($_POST["rowCount"] ?? 0);
+header("Location: index.php?status=" . ($jumlah > 0 ? "dihapus" : "tidak-ditemukan"));
+exit;`,
+      hints: [
+        'Bandingkan `$_SESSION["csrf"] ?? ""` dengan `$_POST["csrf"] ?? ""` menggunakan `hash_equals()`.',
+        'Gunakan operator ternary `$jumlah > 0 ? "dihapus" : "tidak-ditemukan"` di dalam `header("Location: index.php?status=" . ...)`, lalu akhiri dengan `exit;`.',
+      ],
+      requiredPatterns: [
+        { pattern: 'REQUEST_METHOD.*!==.*POST', label: 'Menolak method selain POST' },
+        { pattern: 'hash_equals\\s*\\(', label: 'Memverifikasi token CSRF dengan hash_equals()' },
+        { pattern: 'http_response_code\\s*\\(\\s*403\\s*\\)', label: 'Mengirim HTTP 403 untuk permintaan tidak valid' },
+      ],
+      testCases: [
+        {
+          label: 'Dibuka lewat GET (link biasa) → ditolak 403 + "Permintaan tidak valid."',
+          env: { _SERVER: { REQUEST_METHOD: 'GET' }, _SESSION: { csrf: 'tok123' }, _POST: { csrf: 'tok123' } },
+          expectOutput: 'Permintaan tidak valid.',
+          expectStatusCode: 403,
+          expectExited: true,
+        },
+        {
+          label: 'POST dengan token cocok & rowCount=1 → redirect ?status=dihapus',
+          env: { _SERVER: { REQUEST_METHOD: 'POST' }, _SESSION: { csrf: 'tok123' }, _POST: { csrf: 'tok123', rowCount: '1' } },
+          expectOutput: '',
+          expectHeaderIncludes: 'Location: index.php?status=dihapus',
+          expectExited: true,
+        },
+        {
+          label: 'POST dengan token cocok & rowCount=0 → redirect ?status=tidak-ditemukan',
+          env: { _SERVER: { REQUEST_METHOD: 'POST' }, _SESSION: { csrf: 'tok123' }, _POST: { csrf: 'tok123', rowCount: '0' } },
+          expectOutput: '',
+          expectHeaderIncludes: 'Location: index.php?status=tidak-ditemukan',
+          expectExited: true,
+        },
+      ],
+    },
+    miniExam: {
+      passingScore: 70,
+      conceptQuestions: [
+        {
+          id: 'me-p25-4-a',
+          question:
+            'Saat menerapkan pola CRUD P25 pada skema ERD proyek kelompok yang punya beberapa tabel berelasi, tabel mana yang disarankan dikerjakan lebih dulu?',
+          options: [
+            'Tabel relasi many-to-many yang paling banyak JOIN-nya',
+            'Satu tabel inti tanpa foreign key terlebih dahulu, baru kemudian tabel berelasi (JOIN) setelah CRUD dasar berjalan',
+            'Tabel log server Apache',
+            'Semua tabel langsung digabung ke dalam satu file index.php',
+          ],
+          correctIndex: 1,
+          explanation:
+            'Slide 24 P25 menyarankan memulai dari 1 tabel inti tanpa foreign key untuk memastikan pola repo, form, dan validasi berjalan lancar sebelum menangani relasi FK/JOIN.',
+        },
+        {
+          id: 'me-p25-4-b',
+          question: 'Mengapa pada daftar 7 pemeriksaan keamanan CRUD kita dianjurkan tidak memakai akun `root` di server produksi?',
+          options: [
+            'Karena akun `root` tidak mendukung PDO prepared statement',
+            'Prinsip hak akses minimum (least privilege): aplikasi nyata cukup memakai akun database dengan izin terbatas pada tabel/operasi yang dibutuhkan saja',
+            'Karena `root` hanya bekerja di port 8889',
+            'Karena `root` otomatis menghapus file `.env`',
+          ],
+          correctIndex: 1,
+          explanation:
+            'Akun `root` memiliki kuasa penuh atas seluruh server database. Di produksi, akun terbatas meminimalkan dampak bila terjadi kebocoran kredensial.',
+        },
+      ],
+      codingTask: {
+        type: 'security_audit',
+        title: 'Ujian Bab P25-4: Audit Celah Keamanan pada hapus.php',
+        prompt:
+          'Temukan tepat 2 baris bermasalah pada `hapus.php` di bawah (celah CSRF/GET delete + celah SQL Injection), lalu pilih perbaikan yang benar.',
+        codeLines: [
+          '<?php',
+          'require __DIR__ . "/db.php";',
+          '$id = $_GET["id"];',
+          '$pdo->query("DELETE FROM mahasiswa WHERE id = " . $id);',
+          'header("Location: index.php?status=dihapus");',
+          'exit;',
+        ],
+        vulnerableLines: [3, 4],
+        fixQuestion: 'Perbaikan mana yang memenuhi seluruh aturan DELETE aman di P25?',
+        fixOptions: [
+          'Cek `REQUEST_METHOD === "POST"` dan `csrf_valid()`, konversi `(int) ($_POST["id"] ?? 0)`, lalu panggil `mhs_hapus($pdo, $id)` yang memakai prepared statement `WHERE id = :id` & `rowCount()`.',
+          'Cukup bungkus `$_GET["id"]` dengan `htmlspecialchars()` lalu tetap pakai `$pdo->query()`.',
+          'Hapus baris `exit;` agar halaman tetap menampilkan pesan sukses.',
+          'Ganti `DELETE FROM mahasiswa WHERE id =` menjadi `DELETE FROM mahasiswa`.',
+        ],
+        correctFixIndex: 0,
+        explanation:
+          'Baris 3 mengambil ID dari GET tanpa verifikasi POST + token CSRF, dan baris 4 merangkai input langsung ke SQL `query()` yang rentan SQL Injection. Keduanya ditutup dengan POST + CSRF dan PDO prepared statement.',
+      },
+    },
+  },
 };

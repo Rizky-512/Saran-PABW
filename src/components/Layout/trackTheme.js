@@ -75,9 +75,10 @@ export const MODULE_VISUALS = {
   p20: { accent: '#0F7E86', icon: Layers, label: 'Modul P20' },
   p21: { accent: '#3B5B9D', icon: Database, label: 'Modul P21' },
 
-  // CPMK 4 (P23-P24)
+  // CPMK 4 (P23-P25)
   p23: { accent: '#059669', icon: Server, label: 'Modul P23' },
   p24: { accent: '#0F7E86', icon: Lock, label: 'Modul P24' },
+  p25: { accent: '#3B5B9D', icon: Database, label: 'Modul P25' },
 };
 
 /**
@@ -117,13 +118,13 @@ export const QUICK_TOPICS_BY_TRACK = {
   ],
   cpmk4: [
     { id: 't-php1', title: 'Dasar Server PHP', sub: 'P23 · echo & Kutip', color: '#059669', icon: Server, action: { type: 'lesson', id: 'p23-1' } },
-    { id: 't-php8', title: 'PHP 8 Modern', sub: 'P23 · strict & match', color: '#0F7E86', icon: Code2, action: { type: 'lesson', id: 'p23-3' } },
-    { id: 't-env', title: 'Superglobal & .env', sub: 'P23 · require_once', color: '#3B5B9D', icon: Layers, action: { type: 'lesson', id: 'p23-4' } },
-    { id: 't-form', title: 'Form & Anti-XSS', sub: 'P24 · filter_var()', color: '#4F46E5', icon: FileCode2, action: { type: 'lesson', id: 'p24-2' } },
-    { id: 't-auth', title: 'Session & Hash', sub: 'P24 · password_hash', color: '#059669', icon: Lock, action: { type: 'lesson', id: 'p24-3' } },
-    { id: 't-owasp', title: 'OWASP, CSRF & PDO', sub: 'P24 · Anti-SQLi', color: '#0F7E86', icon: ShieldCheck, action: { type: 'lesson', id: 'p24-4' } },
-    { id: 't-lab-php', title: 'Lab PHP & Keamanan', sub: 'Runner & PDO vs SQLi', color: '#059669', icon: FlaskConical, action: { type: 'lab', id: 'php_security' } },
-    { id: 't-cs-4', title: 'Ringkasan H-1', sub: 'P23–P24 + OWASP', color: '#3B5B9D', icon: BookMarked, action: { type: 'cheatsheet' } },
+    { id: 't-php8', title: 'PHP 8 & .env', sub: 'P23 · strict & match', color: '#0F7E86', icon: Code2, action: { type: 'lesson', id: 'p23-3' } },
+    { id: 't-auth', title: 'Form, Sesi & OWASP', sub: 'P24 · Hash & CSRF', color: '#4F46E5', icon: ShieldCheck, action: { type: 'lesson', id: 'p24-4' } },
+    { id: 't-pdo', title: 'Koneksi PDO & .env', sub: 'P25 · db.php & DSN', color: '#3B5B9D', icon: Database, action: { type: 'lesson', id: 'p25-1' } },
+    { id: 't-crud', title: 'INSERT, UPDATE & PRG', sub: 'P25 · Prepared Stmt', color: '#059669', icon: Layers, action: { type: 'lesson', id: 'p25-2' } },
+    { id: 't-del', title: 'DELETE & 7 Cek CRUD', sub: 'P25 · Repo & POST', color: '#0F7E86', icon: Lock, action: { type: 'lesson', id: 'p25-4' } },
+    { id: 't-lab-pdo', title: 'Lab PDO & CRUD', sub: 'Simulasi kampus.mhs', color: '#3B5B9D', icon: FlaskConical, action: { type: 'lab', id: 'pdo_crud' } },
+    { id: 't-cs-4', title: 'Ringkasan H-1', sub: 'P23–P25 + OWASP', color: '#059669', icon: BookMarked, action: { type: 'cheatsheet' } },
   ],
 };
 
